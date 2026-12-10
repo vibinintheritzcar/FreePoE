@@ -1,0 +1,78 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getNotableAndKeystonePassives, getPassiveNeighbors } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getNotableAndKeystonePassives().map((node) => ({
+    params: { slug: node.slug },
+    props: { node },
+  }));
+}
+
+const { node } = Astro.props;
+const neighbors = getPassiveNeighbors(node.hash);
+const browsableSlugs = new Set(getNotableAndKeystonePassives().map((n) => n.slug));
+---
+
+<BaseLayout title={node.name}>
+  <p style="margin-top:0;"><a href="/passives/">&larr; All Keystones &amp; Notables</a></p>
+
+  <div class="entity-frame">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <span class="badge badge-keystone">{node.nodeType}</span>
+      <span class="entity-id">hash: {node.hash} · gameId: {node.gameId || "—"}</span>
+    </div>
+    <h1 style="margin-top:0.5rem;color:var(--cat-keystone);">{node.name}</h1>
+
+    {node.derivedText && node.derivedText.length > 0 && (
+      <ul class="stat-list">
+        {node.derivedText.map((line) => <li>{line}</li>)}
+      </ul>
+    )}
+    {node.flavourText && <p class="muted" style="font-style:italic;margin-top:0.75rem;">{node.flavourText}</p>}
+  </div>
+
+  <h2>Structured Stats (Source of Truth)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Internal Stat ID</th>
+        <th>Value</th>
+      </tr>
+    </thead>
+    <tbody>
+      {node.stats.map((st) => (
+        <tr>
+          <td><code>{st.statId}</code></td>
+          <td><strong>{st.value}</strong></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>Graph Placement &amp; Neighbors</h2>
+  <div class="card">
+    <div style="margin-bottom:0.5rem;">
+      <strong>Group:</strong> <code>{node.groupId ?? "—"}</code> ·
+      <strong>Orbit:</strong> <code>{node.orbit ?? "—"}</code> ·
+      <strong>Orbit Index:</strong> <code>{node.orbitIndex ?? "—"}</code>
+    </div>
+    {neighbors.length > 0 && (
+      <div>
+        <strong>Connected Nodes ({neighbors.length}):</strong>
+        <ul style="margin:0.4rem 0 0;padding-left:1.25rem;">
+          {neighbors.map((nb) => (
+            <li>
+              {browsableSlugs.has(nb.slug) ? (
+                <a href={`/passives/${nb.slug}/`}>{nb.name || nb.hash}</a>
+              ) : (
+                <span>{nb.name || `Node ${nb.hash}`}</span>
+              )}{" "}
+              <span class="entity-id">({nb.nodeType}, hash {nb.hash})</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+</BaseLayout>

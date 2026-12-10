@@ -1,0 +1,97 @@
+{
+  "categories": [
+    {
+      "added": [],
+      "category": "item_classes",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "tags",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "stats",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "base_items",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "augments",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "modifiers",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "skill_gems",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [
+        {
+          "id": "GASabreSpiderLeap",
+          "name": "GASabreSpiderLeap"
+        }
+      ],
+      "category": "granted_effects",
+      "modified": [
+        {
+          "changedFields": [
+            "activeSkill",
+            "name"
+          ],
+          "id": "DTTSabreSpiderLeap",
+          "name": "Dash"
+        }
+      ],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "unique_items",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "character_classes",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "ascendancies",
+      "modified": [],
+      "removed": []
+    },
+    {
+      "added": [],
+      "category": "passive_nodes",
+      "modified": [],
+      "removed": []
+    }
+  ],
+  "fromPatch": "0.5.5.9",
+  "toPatch": "0.5.5.10",
+  "totals": {
+    "added": 1,
+    "modified": 1,
+    "removed": 0
+  }
+}

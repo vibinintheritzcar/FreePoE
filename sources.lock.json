@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0.0",
+  "activePatch": "0.5.5.10",
+  "upstream": {
+    "provider": "repoe-fork/poe2",
+    "repository": "https://github.com/repoe-fork/poe2",
+    "commit": "4eb0262760",
+    "patch": "0.5.5.10"
+  }
+}

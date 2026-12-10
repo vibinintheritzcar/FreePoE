@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages & typecheck
+        run: |
+          pnpm build:packages
+          pnpm typecheck
+
+      - name: Verify data/generated matches pinned upstream snapshot
+        run: |
+          UPSTREAM_REPO=$(node -e 'console.log(require("./sources.lock.json").upstream.repository)')
+          UPSTREAM_SHA=$(node -e 'console.log(require("./sources.lock.json").upstream.commit)')
+          git init /tmp/repoe2
+          git -C /tmp/repoe2 remote add origin "$UPSTREAM_REPO"
+          git -C /tmp/repoe2 fetch --depth 1 origin "$UPSTREAM_SHA"
+          git -C /tmp/repoe2 checkout FETCH_HEAD
+          FREEPOE_UPSTREAM_DIR=/tmp/repoe2/data pnpm data:import:check
+
+      - name: Validate schemas, overrides, and wiki-links
+        run: pnpm validate
+
+      - name: Run unit & regression tests
+        run: pnpm test
+
+      - name: Verify bit-for-bit deterministic release build
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          pnpm build:data --out /tmp/release-1
+          pnpm build:data --out /tmp/release-2
+          diff -u /tmp/release-1/manifest.json /tmp/release-2/manifest.json
+          cmp /tmp/release-1/freepoe.sqlite /tmp/release-2/freepoe.sqlite
+          cmp /tmp/release-1/freepoe-all.json.gz /tmp/release-2/freepoe-all.json.gz

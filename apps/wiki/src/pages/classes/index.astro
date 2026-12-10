@@ -1,0 +1,39 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAscendancies, getCharacterClasses } from "../../lib/data.js";
+
+const classes = [...getCharacterClasses()].sort((a, b) => a.integerId - b.integerId);
+const ascendancies = [...getAscendancies()].sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<BaseLayout title="Classes & Ascendancies">
+  <h1>Character Classes ({classes.length})</h1>
+  <p class="muted">
+    Imported directly from <code>characters.json</code> and <code>ascendancies.json</code> (never hard-coded).
+  </p>
+
+  <div class="grid">
+    {classes.map((c) => (
+      <a href={`/classes/${c.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+          <strong style="color:var(--cat-class);font-size:1.05rem;">{c.name}</strong>
+          <span class="badge badge-class">STR {c.baseStats.strength} / DEX {c.baseStats.dexterity} / INT {c.baseStats.intelligence}</span>
+        </div>
+        <p class="muted" style="margin:0;font-size:0.86rem;">{c.description.slice(0, 140)}&hellip;</p>
+      </a>
+    ))}
+  </div>
+
+  <h2>Ascendancies ({ascendancies.length})</h2>
+  <div class="grid">
+    {ascendancies.map((a) => (
+      <a href={`/ascendancies/${a.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+          <strong style="color:var(--text-primary);">{a.name}</strong>
+          <span class="badge">{a.id}</span>
+        </div>
+        {a.flavourText && <p class="muted" style="margin:0;font-size:0.85rem;font-style:italic;">{a.flavourText}</p>}
+      </a>
+    ))}
+  </div>
+</BaseLayout>

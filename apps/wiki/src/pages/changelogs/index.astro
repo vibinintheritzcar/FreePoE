@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getChangelogs } from "../../lib/data.js";
+
+const changelogs = getChangelogs();
+---
+
+<BaseLayout title="Patch Changelogs">
+  <h1>Patch Changelogs</h1>
+  <p class="muted">
+    Auto-generated entity-level diffs produced by <code>@freepoe/importers</code> when updating
+    <code>sources.lock.json</code> between Path of Exile 2 patches.
+  </p>
+
+  <div class="grid">
+    {changelogs.map((c) => (
+      <a href={`/changelogs/${c.id}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+        <strong style="color:var(--text-primary);">{c.title}</strong>
+        <div class="entity-id" style="margin-top:0.35rem;">changelogs/{c.id}.md</div>
+      </a>
+    ))}
+  </div>
+</BaseLayout>

@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getWikiArticles, renderMarkdown } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getWikiArticles().map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
+}
+
+const { article } = Astro.props;
+const html = renderMarkdown(article.bodyMarkdown);
+---
+
+<BaseLayout title={article.title} description={article.summary}>
+  <div class="entity-frame">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <span class="badge badge-article">{article.category}</span>
+      <span class="entity-id">{article.id}</span>
+    </div>
+    <h1 style="margin-top:0.5rem;">{article.title}</h1>
+    <p class="muted" style="margin:0;">{article.summary}</p>
+  </div>
+
+  <article set:html={html} />
+</BaseLayout>

@@ -1,0 +1,89 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatCosts, getGrantedEffectsMap, getSkillGems, stripPoeMarkup } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getSkillGems().map((gem) => ({
+    params: { slug: gem.slug },
+    props: { gem },
+  }));
+}
+
+const { gem } = Astro.props;
+const effectsMap = getGrantedEffectsMap();
+const effects = gem.grantsSkills
+  .map((id) => effectsMap.get(id))
+  .filter((e): e is NonNullable<typeof e> => Boolean(e));
+---
+
+<BaseLayout title={gem.name}>
+  <p style="margin-top:0;"><a href="/gems/">&larr; All Gems</a></p>
+
+  <div class="entity-frame">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <div>
+        <span class="badge badge-gem">{gem.gemType}</span>
+        <span class="badge" style="margin-left:0.35rem;">Color: {gem.color}</span>
+      </div>
+      <span class="entity-id">{gem.id}</span>
+    </div>
+    <h1 style="margin-top:0.5rem;">{gem.name}</h1>
+    {gem.tags.length > 0 && (
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+        {gem.tags.map((t) => <span class="badge">{t}</span>)}
+      </div>
+    )}
+  </div>
+
+  {effects.map((eff) => (
+    <section>
+      <h2>Granted Effect: <code>{eff.id}</code></h2>
+      {eff.activeSkill?.description && <p>{stripPoeMarkup(eff.activeSkill.description)}</p>}
+      <div class="card" style="margin-bottom:1rem;">
+        <div><strong>Cast Time:</strong> {eff.castTime != null ? `${eff.castTime} ms` : "—"}</div>
+        {eff.activeSkill && eff.activeSkill.types.length > 0 && (
+          <div style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;">
+            <strong>Active Types:</strong>
+            {eff.activeSkill.types.map((t) => <code>{t}</code>)}
+          </div>
+        )}
+      </div>
+
+      {eff.perLevel.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Level</th>
+              <th>Req. Level</th>
+              <th>Costs</th>
+              <th>Spirit Flat</th>
+              <th>Cost Mult</th>
+              <th>Stats</th>
+            </tr>
+          </thead>
+          <tbody>
+            {eff.perLevel.slice(0, 30).map((lvl) => (
+              <tr>
+                <td><strong>{lvl.level}</strong></td>
+                <td>{lvl.requiredLevel ?? "—"}</td>
+                <td>{formatCosts(lvl.costs)}</td>
+                <td>{lvl.spiritReservationFlat ?? "—"}</td>
+                <td>{lvl.costMultiplier ?? "—"}</td>
+                <td class="entity-id">{lvl.stats ? JSON.stringify(lvl.stats) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  ))}
+
+  {gem.recommendedSupports.length > 0 && (
+    <section>
+      <h2>Recommended Supports</h2>
+      <ul>
+        {gem.recommendedSupports.map((s) => <li><code>{s}</code></li>)}
+      </ul>
+    </section>
+  )}
+</BaseLayout>

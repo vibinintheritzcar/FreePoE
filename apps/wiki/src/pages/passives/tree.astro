@@ -1,0 +1,267 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getPassiveTree } from "../../lib/data.js";
+
+const tree = getPassiveTree();
+---
+
+<BaseLayout title="Interactive Passive Skill Tree Explorer">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
+    <div>
+      <h1 style="margin-bottom:0.2rem;">Interactive Passive Skill Tree</h1>
+      <p class="muted" style="margin:0;font-size:0.9rem;">
+        Pan (drag), zoom (scroll), search, and click any of the <strong>{tree.nodes.length.toLocaleString()}</strong> nodes
+        ({tree.edges.length.toLocaleString()} edges) rendered directly from <code>passive_tree.json</code>.
+      </p>
+    </div>
+    <a href="/passives/">&larr; Keystones &amp; Notables List</a>
+  </div>
+
+  <div class="filter-bar" style="margin-top:0.5rem;">
+    <input
+      id="tree-search"
+      class="filter-input"
+      type="search"
+      placeholder="Highlight passive nodes by name or stat (e.g. lightning, chaos, life)..."
+    />
+    <button
+      id="tree-reset"
+      type="button"
+      style="background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:6px;padding:0.5rem 0.9rem;cursor:pointer;"
+    >
+      Reset View
+    </button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 310px;gap:1rem;align-items:start;">
+    <div style="position:relative;border:1px solid var(--border-gold);border-radius:8px;overflow:hidden;background:#08090d;">
+      <canvas id="passive-canvas" style="display:block;width:100%;height:560px;cursor:grab;"></canvas>
+      <div
+        id="tree-status"
+        style="position:absolute;bottom:10px;left:12px;font-size:0.78rem;color:var(--text-secondary);background:rgba(11,12,16,0.82);padding:0.25rem 0.55rem;border-radius:4px;"
+      >
+        Loading passive tree graph...
+      </div>
+    </div>
+
+    <aside class="entity-frame" id="node-inspector" style="margin-bottom:0;min-height:240px;">
+      <span class="badge badge-keystone">Node Inspector</span>
+      <h2 style="margin-top:0.6rem;border:none;padding:0;font-size:1.15rem;" id="ins-name">Select a node</h2>
+      <div class="entity-id" id="ins-meta" style="margin-bottom:0.6rem;">Click any node on the canvas to inspect its hash, type, and stats.</div>
+      <ul class="stat-list" id="ins-stats"></ul>
+      <div id="ins-link" style="margin-top:0.85rem;"></div>
+    </aside>
+  </div>
+
+  <script is:inline>
+    (async function () {
+      const canvas = document.getElementById("passive-canvas");
+      const status = document.getElementById("tree-status");
+      const searchInput = document.getElementById("tree-search");
+      const resetBtn = document.getElementById("tree-reset");
+      const insName = document.getElementById("ins-name");
+      const insMeta = document.getElementById("ins-meta");
+      const insStats = document.getElementById("ins-stats");
+      const insLink = document.getElementById("ins-link");
+      if (!canvas) return;
+
+      const ctx = canvas.getContext("2d");
+      const res = await fetch("/embed/passive-tree-render.json");
+      const data = await res.json();
+      const nodes = data.nodes;
+      const edges = data.edges;
+      const byHash = new Map(nodes.map((n) => [n.h, n]));
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      }
+
+      let scale = 0.045;
+      let offsetX = 0;
+      let offsetY = 0;
+      let selected = null;
+      let query = "";
+
+      function resetView() {
+        const w = canvas.clientWidth || 800;
+        const h = canvas.clientHeight || 560;
+        const spanX = Math.max(1, maxX - minX);
+        const spanY = Math.max(1, maxY - minY);
+        scale = Math.min(w / spanX, h / spanY) * 0.9;
+        offsetX = w / 2 - ((minX + maxX) / 2) * scale;
+        offsetY = h / 2 - ((minY + maxY) / 2) * scale;
+      }
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(canvas.clientWidth * dpr);
+        canvas.height = Math.floor(canvas.clientHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function nodeRadius(t) {
+        if (t === "keystone" || t === "class_start") return 6.5;
+        if (t === "notable" || t === "ascendancy_start") return 4.8;
+        if (t === "jewel_socket") return 5;
+        return 2.6;
+      }
+
+      function nodeColor(t) {
+        if (t === "keystone") return "#e2b659";
+        if (t === "notable") return "#d97736";
+        if (t === "class_start" || t === "ascendancy_start") return "#cf6363";
+        if (t === "jewel_socket") return "#2bb8b0";
+        return "#6b7388";
+      }
+
+      function matchesQuery(n) {
+        if (!query) return false;
+        if ((n.n || "").toLowerCase().includes(query)) return true;
+        return (n.d || []).some((line) => line.toLowerCase().includes(query));
+      }
+
+      function draw() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(130, 140, 165, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < edges.length; i++) {
+          const a = byHash.get(edges[i][0]);
+          const b = byHash.get(edges[i][1]);
+          if (!a || !b) continue;
+          ctx.moveTo(a.x * scale + offsetX, a.y * scale + offsetY);
+          ctx.lineTo(b.x * scale + offsetX, b.y * scale + offsetY);
+        }
+        ctx.stroke();
+
+        let matchCount = 0;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const sx = n.x * scale + offsetX;
+          const sy = n.y * scale + offsetY;
+          if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
+
+          const isMatch = matchesQuery(n);
+          if (isMatch) matchCount++;
+          const r = Math.max(1.8, nodeRadius(n.t) * Math.min(1.8, Math.max(0.55, scale * 18)));
+          ctx.beginPath();
+          ctx.arc(sx, sy, isMatch ? r * 1.65 : r, 0, Math.PI * 2);
+          ctx.fillStyle = isMatch ? "#fff199" : nodeColor(n.t);
+          ctx.fill();
+
+          if (selected && selected.h === n.h) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+
+        status.textContent = query
+          ? `${matchCount} matching nodes · ${nodes.length.toLocaleString()} total`
+          : `${nodes.length.toLocaleString()} nodes · ${edges.length.toLocaleString()} edges`;
+      }
+
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let moved = false;
+
+      canvas.addEventListener("mousedown", (e) => {
+        dragging = true;
+        moved = false;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.style.cursor = "grabbing";
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+        offsetX += dx;
+        offsetY += dy;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        draw();
+      });
+
+      window.addEventListener("mouseup", () => {
+        dragging = false;
+        canvas.style.cursor = "grab";
+      });
+
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const rect = canvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+          const nextScale = Math.min(0.6, Math.max(0.015, scale * factor));
+          offsetX = mx - ((mx - offsetX) * nextScale) / scale;
+          offsetY = my - ((my - offsetY) * nextScale) / scale;
+          scale = nextScale;
+          draw();
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener("click", (e) => {
+        if (moved) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        let best = null;
+        let bestDist = 18;
+        for (const n of nodes) {
+          const sx = n.x * scale + offsetX;
+          const sy = n.y * scale + offsetY;
+          const d = Math.hypot(sx - mx, sy - my);
+          if (d < bestDist) {
+            bestDist = d;
+            best = n;
+          }
+        }
+        if (best) {
+          selected = best;
+          insName.textContent = best.n || `Passive #${best.h}`;
+          insMeta.textContent = `type: ${best.t} · hash: ${best.h} · gameId: ${best.g || "—"}`;
+          insStats.innerHTML = "";
+          for (const line of best.d || []) {
+            const li = document.createElement("li");
+            li.textContent = line;
+            insStats.appendChild(li);
+          }
+          insLink.innerHTML = best.s
+            ? `<a href="/passives/${best.s}/">Open full passive page &rarr;</a>`
+            : `<span class="muted" style="font-size:0.82rem;">Small travel node (full stats in freepoe.sqlite)</span>`;
+          draw();
+        }
+      });
+
+      searchInput?.addEventListener("input", () => {
+        query = searchInput.value.trim().toLowerCase();
+        draw();
+      });
+
+      resetBtn?.addEventListener("click", () => {
+        resetView();
+        draw();
+      });
+
+      window.addEventListener("resize", resize);
+      resetView();
+      resize();
+    })();
+  </script>
+</BaseLayout>

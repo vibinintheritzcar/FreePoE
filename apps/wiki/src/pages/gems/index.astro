@@ -1,0 +1,80 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getSkillGems } from "../../lib/data.js";
+
+const gems = [...getSkillGems()].sort((a, b) => a.name.localeCompare(b.name));
+const gemTypes = Array.from(new Set(gems.map((g) => g.gemType))).sort();
+const colors = Array.from(new Set(gems.map((g) => g.color))).sort();
+---
+
+<BaseLayout title="Skill & Support Gems">
+  <h1>Skill &amp; Support Gems ({gems.length.toLocaleString()})</h1>
+  <p class="muted">
+    Imported from PoE 2 <code>skill_gems.json</code> and linked to <code>granted_effects</code> per-level scaling tables.
+  </p>
+
+  <div class="filter-bar">
+    <input
+      id="gem-filter"
+      class="filter-input"
+      type="search"
+      placeholder="Filter gems by name, tag, or internal ID..."
+      aria-label="Filter gems"
+    />
+    <select id="gem-type-facet" class="filter-input" style="flex:0 0 180px;" aria-label="Filter by gem type">
+      <option value="">All Gem Types</option>
+      {gemTypes.map((t) => <option value={t}>{t}</option>)}
+    </select>
+    <select id="gem-color-facet" class="filter-input" style="flex:0 0 150px;" aria-label="Filter by color">
+      <option value="">All Colors</option>
+      {colors.map((c) => <option value={c}>{c}</option>)}
+    </select>
+  </div>
+
+  <table id="gem-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Type</th>
+        <th>Color</th>
+        <th>Internal ID</th>
+      </tr>
+    </thead>
+    <tbody>
+      {gems.map((g) => (
+        <tr
+          data-search={`${g.name} ${g.gemType} ${g.color} ${g.tags.join(" ")} ${g.id}`.toLowerCase()}
+          data-type={g.gemType}
+          data-color={g.color}
+        >
+          <td><a href={`/gems/${g.slug}/`} data-freepoe={`gem:${g.slug}`}><strong>{g.name}</strong></a></td>
+          <td><span class="badge badge-gem">{g.gemType}</span></td>
+          <td><code>{g.color}</code></td>
+          <td class="entity-id">{g.id}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <script is:inline>
+    const input = document.getElementById("gem-filter");
+    const typeSelect = document.getElementById("gem-type-facet");
+    const colorSelect = document.getElementById("gem-color-facet");
+    const rows = Array.from(document.querySelectorAll("#gem-table tbody tr"));
+    function applyFilters() {
+      const q = (input?.value || "").trim().toLowerCase();
+      const t = typeSelect?.value || "";
+      const c = colorSelect?.value || "";
+      for (const r of rows) {
+        const okQ = !q || (r.dataset.search || "").includes(q);
+        const okT = !t || r.dataset.type === t;
+        const okC = !c || r.dataset.color === c;
+        r.style.display = okQ && okT && okC ? "" : "none";
+      }
+    }
+    input?.addEventListener("input", applyFilters);
+    typeSelect?.addEventListener("change", applyFilters);
+    colorSelect?.addEventListener("change", applyFilters);
+  </script>
+</BaseLayout>

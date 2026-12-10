@@ -1,0 +1,39 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getUniqueItems } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getUniqueItems().map((item) => ({
+    params: { slug: item.slug },
+    props: { item },
+  }));
+}
+
+const { item } = Astro.props;
+---
+
+<BaseLayout title={item.name}>
+  <p style="margin-top:0;"><a href="/uniques/">&larr; All Unique Items</a></p>
+
+  <div class="entity-frame">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <span class="badge badge-unique">{item.itemClass}</span>
+      <span class="entity-id">{item.id}</span>
+    </div>
+    <h1 style="margin-top:0.5rem;color:var(--cat-unique);">{item.name}</h1>
+    <div class="muted" style="font-size:0.9rem;">
+      Inventory Size: <strong>{item.inventoryWidth} &times; {item.inventoryHeight}</strong>
+      {item.isAlternateArt && <span class="badge" style="margin-left:0.5rem;">Alternate Art</span>}
+    </div>
+  </div>
+
+  <table>
+    <tbody>
+      <tr><th>Internal ID</th><td><code>{item.id}</code></td></tr>
+      <tr><th>URL Slug Alias</th><td><code>{item.slug}</code></td></tr>
+      <tr><th>Item Class</th><td>{item.itemClass}</td></tr>
+      <tr><th>Base Version</th><td>{item.baseVersion ?? "—"}</td></tr>
+      <tr><th>Renamed Version</th><td>{item.renamedVersion ?? "—"}</td></tr>
+    </tbody>
+  </table>
+</BaseLayout>

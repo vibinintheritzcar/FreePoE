@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getChangelogs } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getChangelogs().map((doc) => ({
+    params: { id: doc.id },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+---
+
+<BaseLayout title={doc.title}>
+  <p style="margin-top:0;"><a href="/changelogs/">&larr; All Changelogs</a></p>
+  <article set:html={doc.html} />
+</BaseLayout>

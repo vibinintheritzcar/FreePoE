@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getWikiArticles } from "../../lib/data.js";
+
+const articles = getWikiArticles();
+---
+
+<BaseLayout title="Community Articles">
+  <h1>Community Articles</h1>
+  <p class="muted">
+    Original Path of Exile 2 mechanics documentation written by FreePoE contributors and dedicated under CC0 1.0.
+    Stored in <code>content/articles/</code> so game-patch imports never overwrite community prose.
+  </p>
+
+  <div class="grid">
+    {articles.map((a) => (
+      <a href={`/articles/${a.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+          <strong style="color:var(--text-primary);">{a.title}</strong>
+          <span class="badge badge-article">{a.category}</span>
+        </div>
+        <p class="muted" style="margin:0;font-size:0.88rem;">{a.summary}</p>
+      </a>
+    ))}
+  </div>
+</BaseLayout>

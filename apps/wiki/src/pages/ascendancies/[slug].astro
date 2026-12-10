@@ -1,0 +1,45 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAscendancies, getCharacterClasses } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getAscendancies().map((asc) => ({
+    params: { slug: asc.slug },
+    props: { asc },
+  }));
+}
+
+const { asc } = Astro.props;
+const parentClass = getCharacterClasses().find((c) => c.id === asc.characterId);
+---
+
+<BaseLayout title={asc.name}>
+  <p style="margin-top:0;"><a href="/classes/">&larr; All Classes &amp; Ascendancies</a></p>
+
+  <div class="entity-frame">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <span class="badge badge-class">Ascendancy</span>
+      <span class="entity-id">{asc.id}</span>
+    </div>
+    <h1 style="margin-top:0.5rem;">{asc.name}</h1>
+    {asc.flavourText && <p class="muted" style="margin:0;font-style:italic;">{asc.flavourText}</p>}
+  </div>
+
+  <table>
+    <tbody>
+      <tr><th>Internal ID</th><td><code>{asc.id}</code></td></tr>
+      <tr>
+        <th>Base Character Class</th>
+        <td>
+          {parentClass ? (
+            <a href={`/classes/${parentClass.slug}/`}>{parentClass.name}</a>
+          ) : (
+            <code>{asc.characterId ?? "—"}</code>
+          )}
+        </td>
+      </tr>
+      <tr><th>Class Number</th><td>{asc.classNumber}</td></tr>
+      <tr><th>Disabled</th><td>{asc.disabled ? "Yes" : "No"}</td></tr>
+    </tbody>
+  </table>
+</BaseLayout>

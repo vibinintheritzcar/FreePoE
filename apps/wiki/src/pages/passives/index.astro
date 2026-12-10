@@ -1,0 +1,93 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getNotableAndKeystonePassives, getPassiveTree } from "../../lib/data.js";
+
+const tree = getPassiveTree();
+const nodes = [...getNotableAndKeystonePassives()].sort((a, b) => {
+  if (a.nodeType !== b.nodeType) return a.nodeType === "keystone" ? -1 : b.nodeType === "keystone" ? 1 : 0;
+  return a.name.localeCompare(b.name);
+});
+const nodeTypes = Array.from(new Set(nodes.map((n) => n.nodeType))).sort();
+---
+
+<BaseLayout title="Passive Keystones & Notables">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+    <div>
+      <h1 style="margin-bottom:0.25rem;">Passive Keystones &amp; Notables ({nodes.length.toLocaleString()})</h1>
+      <p class="muted" style="margin:0;">
+        Showing Keystones, Notables, and Ascendancy Starts from the PoE 2 Passive Skill Tree
+        (<strong>{tree.nodes.length.toLocaleString()}</strong> total nodes, <strong>{tree.edges.length.toLocaleString()}</strong> edges).
+      </p>
+    </div>
+    <a
+      href="/passives/tree/"
+      style="display:inline-block;padding:0.55rem 1rem;border-radius:6px;background:var(--accent-gold);color:#0b0c10;font-weight:700;text-decoration:none;"
+    >
+      Open Interactive Passive Tree &rarr;
+    </a>
+  </div>
+
+  <div class="filter-bar">
+    <input
+      id="passive-filter"
+      class="filter-input"
+      type="search"
+      placeholder="Filter keystones & notables by name, stat text, or hash..."
+      aria-label="Filter passives"
+    />
+    <select id="passive-type-facet" class="filter-input" style="flex:0 0 200px;" aria-label="Filter by node type">
+      <option value="">All Node Types</option>
+      {nodeTypes.map((t) => <option value={t}>{t}</option>)}
+    </select>
+  </div>
+
+  <table id="passive-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Type</th>
+        <th>Derived Stats</th>
+        <th>Hash</th>
+      </tr>
+    </thead>
+    <tbody>
+      {nodes.map((n) => (
+        <tr
+          data-search={`${n.name} ${n.nodeType} ${n.hash} ${(n.derivedText ?? []).join(" ")}`.toLowerCase()}
+          data-type={n.nodeType}
+        >
+          <td>
+            <a
+              href={`/passives/${n.slug}/`}
+              data-freepoe={`passive:${n.slug}`}
+              style={n.nodeType === "keystone" ? "color:var(--cat-keystone);" : ""}
+            >
+              <strong>{n.name}</strong>
+            </a>
+          </td>
+          <td><span class="badge badge-keystone">{n.nodeType}</span></td>
+          <td style="font-size:0.85rem;color:var(--cat-stat);">{(n.derivedText ?? []).slice(0, 2).join(" · ") || "—"}</td>
+          <td class="entity-id">{n.hash}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <script is:inline>
+    const input = document.getElementById("passive-filter");
+    const typeSelect = document.getElementById("passive-type-facet");
+    const rows = Array.from(document.querySelectorAll("#passive-table tbody tr"));
+    function applyFilters() {
+      const q = (input?.value || "").trim().toLowerCase();
+      const t = typeSelect?.value || "";
+      for (const r of rows) {
+        const okQ = !q || (r.dataset.search || "").includes(q);
+        const okT = !t || r.dataset.type === t;
+        r.style.display = okQ && okT ? "" : "none";
+      }
+    }
+    input?.addEventListener("input", applyFilters);
+    typeSelect?.addEventListener("change", applyFilters);
+  </script>
+</BaseLayout>

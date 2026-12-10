@@ -1,0 +1,35 @@
+{
+  "name": "freepoe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free, open-source Path of Exile 2 structured game-data platform and community wiki",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "build:packages": "pnpm --filter './packages/*' build",
+    "data:import": "pnpm --filter @freepoe/importers cli import",
+    "data:import:check": "pnpm --filter @freepoe/importers cli import --check",
+    "data:diff": "pnpm --filter @freepoe/importers cli diff",
+    "validate": "pnpm --filter @freepoe/compiler cli validate",
+    "build:data": "pnpm --filter @freepoe/compiler cli build",
+    "build:wiki": "pnpm --filter @freepoe/wiki build",
+    "dev:wiki": "pnpm --filter @freepoe/wiki dev",
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@freepoe/compiler": "workspace:*",
+    "@freepoe/importers": "workspace:*",
+    "@freepoe/schema": "workspace:*",
+    "@freepoe/sdk": "workspace:*",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.15.0",
+    "better-sqlite3": "^11.9.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}

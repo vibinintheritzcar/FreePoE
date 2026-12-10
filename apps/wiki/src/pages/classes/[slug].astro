@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAscendancies, getCharacterClasses } from "../../lib/data.js";
+
+export function getStaticPaths() {
+  return getCharacterClasses().map((cls) => ({
+    params: { slug: cls.slug },
+    props: { cls },
+  }));
+}
+
+const { cls } = Astro.props;
+const relatedAscendancies = getAscendancies().filter((a) => a.characterId === cls.id);
+---
+
+<BaseLayout title={cls.name}>
+  <p style="margin-top:0;"><a href="/classes/">&larr; All Classes &amp; Ascendancies</a></p>
+
+  <div class="entity-frame">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <span class="badge badge-class">Character Class #{cls.integerId}</span>
+      <span class="entity-id">{cls.id}</span>
+    </div>
+    <h1 style="margin-top:0.5rem;color:var(--cat-class);">{cls.name}</h1>
+    <p class="muted" style="margin:0;">{cls.description}</p>
+  </div>
+
+  <h2>Base Attributes</h2>
+  <table>
+    <tbody>
+      <tr><th>Strength</th><td>{cls.baseStats.strength}</td></tr>
+      <tr><th>Dexterity</th><td>{cls.baseStats.dexterity}</td></tr>
+      <tr><th>Intelligence</th><td>{cls.baseStats.intelligence}</td></tr>
+      <tr><th>Base Life</th><td>{cls.baseStats.life}</td></tr>
+      <tr><th>Base Mana</th><td>{cls.baseStats.mana}</td></tr>
+      <tr>
+        <th>Unarmed</th>
+        <td>
+          {cls.baseStats.unarmed.minPhysicalDamage}–{cls.baseStats.unarmed.maxPhysicalDamage} Physical ·
+          Attack Time {cls.baseStats.unarmed.attackTime} ms · Range {cls.baseStats.unarmed.range}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  {relatedAscendancies.length > 0 && (
+    <section>
+      <h2>Linked Ascendancies</h2>
+      <div class="grid">
+        {relatedAscendancies.map((a) => (
+          <a href={`/ascendancies/${a.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+            <strong>{a.name}</strong>
+            <div class="entity-id">{a.id}</div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>

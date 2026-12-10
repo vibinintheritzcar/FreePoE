@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAugments } from "../../lib/data.js";
+
+const augments = [...getAugments()].sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<BaseLayout title="Augments (Runes, Soul Cores & Talismans)">
+  <h1>Augments ({augments.length.toLocaleString()})</h1>
+  <p class="muted">
+    Runes, Soul Cores, and Talismans imported from PoE 2 <code>augments.json</code> with per-slot stats.
+  </p>
+
+  <div class="filter-bar">
+    <input
+      id="aug-filter"
+      class="filter-input"
+      type="search"
+      placeholder="Filter augments by name, slot, or stat..."
+      aria-label="Filter augments"
+    />
+  </div>
+
+  <table id="aug-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Slots</th>
+        <th>Internal ID</th>
+      </tr>
+    </thead>
+    <tbody>
+      {augments.map((a) => (
+        <tr data-search={`${a.name} ${a.id} ${a.effects.map((e) => e.slot + " " + e.derivedText.join(" ")).join(" ")}`.toLowerCase()}>
+          <td><a href={`/augments/${a.slug}/`} style="color:var(--cat-augment);"><strong>{a.name}</strong></a></td>
+          <td>{a.effects.map((e) => <span class="badge badge-augment" style="margin-right:0.25rem;">{e.slot}</span>)}</td>
+          <td class="entity-id">{a.id}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <script is:inline>
+    const input = document.getElementById("aug-filter");
+    const rows = Array.from(document.querySelectorAll("#aug-table tbody tr"));
+    input?.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      for (const r of rows) {
+        r.style.display = !q || (r.dataset.search || "").includes(q) ? "" : "none";
+      }
+    });
+  </script>
+</BaseLayout>

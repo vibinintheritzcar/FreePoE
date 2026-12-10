@@ -1,0 +1,88 @@
+name: Sync Upstream PoE 2 Patch
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Check upstream repoe-fork/poe2 for new patch
+        id: upstream
+        run: |
+          UPSTREAM_REPO=$(node -e 'console.log(require("./sources.lock.json").upstream.repository)')
+          CURRENT_SHA=$(node -e 'console.log(require("./sources.lock.json").upstream.commit)')
+          CURRENT_PATCH=$(node -e 'console.log(require("./sources.lock.json").activePatch)')
+          git clone --depth 1 "$UPSTREAM_REPO" /tmp/repoe2
+          NEW_SHA=$(git -C /tmp/repoe2 rev-parse --short=10 HEAD)
+          NEW_PATCH=$(cat /tmp/repoe2/version.txt | tr -d '[:space:]')
+          echo "current_patch=$CURRENT_PATCH" >> "$GITHUB_OUTPUT"
+          echo "new_patch=$NEW_PATCH" >> "$GITHUB_OUTPUT"
+          echo "new_sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
+          if [ "$NEW_SHA" != "$CURRENT_SHA" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Import new patch & generate changelog
+        if: steps.upstream.outputs.changed == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:packages
+          OLD_PATCH="${{ steps.upstream.outputs.current_patch }}"
+          NEW_PATCH="${{ steps.upstream.outputs.new_patch }}"
+          NEW_SHA="${{ steps.upstream.outputs.new_sha }}"
+
+          node -e '
+            const fs = require("fs");
+            const lock = JSON.parse(fs.readFileSync("sources.lock.json", "utf8"));
+            lock.activePatch = process.argv[1];
+            lock.upstream.patch = process.argv[1];
+            lock.upstream.commit = process.argv[2];
+            fs.writeFileSync("sources.lock.json", JSON.stringify(lock, null, 2) + "\n");
+          ' "$NEW_PATCH" "$NEW_SHA"
+
+          FREEPOE_UPSTREAM_DIR=/tmp/repoe2/data pnpm data:import --patch "$NEW_PATCH"
+          if [ "$OLD_PATCH" != "$NEW_PATCH" ] && [ -d "data/generated/$OLD_PATCH" ]; then
+            pnpm data:diff "data/generated/$OLD_PATCH" "data/generated/$NEW_PATCH"
+          fi
+          pnpm validate
+          pnpm test
+
+      - name: Open Pull Request
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NEW_PATCH="${{ steps.upstream.outputs.new_patch }}"
+          NEW_SHA="${{ steps.upstream.outputs.new_sha }}"
+          BRANCH="sync/poe2-${NEW_PATCH}-${NEW_SHA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add sources.lock.json data/generated/ changelogs/
+          git commit -m "chore(data): sync PoE 2 ${NEW_PATCH} (${NEW_SHA})"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --title "Sync PoE 2 patch ${NEW_PATCH} (${NEW_SHA})" \
+            --body "Automated upstream sync from \`repoe-fork/poe2@${NEW_SHA}\`.\n\n- Updated \`sources.lock.json\`\n- Regenerated \`data/generated/${NEW_PATCH}/\`\n- Verified \`pnpm validate\` and \`pnpm test\`"

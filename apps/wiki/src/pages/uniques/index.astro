@@ -1,0 +1,71 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getUniqueItems } from "../../lib/data.js";
+
+const uniques = [...getUniqueItems()].sort((a, b) => a.name.localeCompare(b.name));
+const itemClasses = Array.from(new Set(uniques.map((u) => u.itemClass))).sort();
+---
+
+<BaseLayout title="Unique Items">
+  <h1>Unique Items ({uniques.length.toLocaleString()})</h1>
+  <p class="muted">
+    All unique items imported from PoE 2 <code>uniques.json</code>, keyed by internal game IDs.
+  </p>
+
+  <div class="filter-bar">
+    <input
+      id="unique-filter"
+      class="filter-input"
+      type="search"
+      placeholder="Filter uniques by name, item class, or internal ID..."
+      aria-label="Filter unique items"
+    />
+    <select id="unique-class-facet" class="filter-input" style="flex:0 0 220px;" aria-label="Filter by item class">
+      <option value="">All Item Classes</option>
+      {itemClasses.map((c) => <option value={c}>{c}</option>)}
+    </select>
+  </div>
+
+  <table id="unique-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Item Class</th>
+        <th>Size</th>
+        <th>Internal ID</th>
+      </tr>
+    </thead>
+    <tbody>
+      {uniques.map((u) => (
+        <tr data-search={`${u.name} ${u.itemClass} ${u.id}`.toLowerCase()} data-class={u.itemClass}>
+          <td>
+            <a href={`/uniques/${u.slug}/`} data-freepoe={`unique:${u.slug}`} style="color:var(--cat-unique);">
+              <strong>{u.name}</strong>
+            </a>
+          </td>
+          <td><span class="badge badge-unique">{u.itemClass}</span></td>
+          <td>{u.inventoryWidth}&times;{u.inventoryHeight}</td>
+          <td class="entity-id">{u.id}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <script is:inline>
+    const input = document.getElementById("unique-filter");
+    const classSelect = document.getElementById("unique-class-facet");
+    const rows = Array.from(document.querySelectorAll("#unique-table tbody tr"));
+    function applyFilters() {
+      const q = (input?.value || "").trim().toLowerCase();
+      const cls = classSelect?.value || "";
+      for (const r of rows) {
+        const okQ = !q || (r.dataset.search || "").includes(q);
+        const okC = !cls || r.dataset.class === cls;
+        r.style.display = okQ && okC ? "" : "none";
+      }
+    }
+    input?.addEventListener("input", applyFilters);
+    classSelect?.addEventListener("change", applyFilters);
+  </script>
+</BaseLayout>

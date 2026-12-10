@@ -1,0 +1,68 @@
+---
+import { getManifest } from "../lib/data.js";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Free, open-source Path of Exile 2 wiki and structured game-data platform." } =
+  Astro.props;
+const manifest = getManifest();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — FreePoE</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <a href="/" class="brand">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <polygon points="12,2 22,12 12,22 2,12" stroke="#d4af63" stroke-width="1.8" fill="rgba(212,175,99,0.12)" />
+              <circle cx="12" cy="12" r="3" fill="#d4af63" />
+            </svg>
+            FreePoE
+          </a>
+          <span class="patch-pill">PoE 2 {manifest.gamePatch}</span>
+        </div>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="/gems/">Gems</a>
+          <a href="/uniques/">Uniques</a>
+          <a href="/augments/">Augments</a>
+          <a href="/classes/">Classes</a>
+          <a href="/passives/">Passives</a>
+          <a href="/articles/">Articles</a>
+          <a href="/changelogs/">Changelogs</a>
+          <a href="/downloads/">Downloads &amp; API</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container" data-pagefind-body>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p style="margin:0 0 0.35rem;">
+          <strong>FreePoE</strong> — Open-source Path of Exile 2 data platform (PoE 2 patch
+          <code>{manifest.gamePatch}</code>, upstream <code>{manifest.upstream.provider}@{manifest.upstream.commit}</code>).
+        </p>
+        <p style="margin:0;">
+          Code: MIT License · Original FreePoE prose &amp; structure: CC0 1.0 · Path of Exile 2 game data and trademarks
+          belong to Grinding Gear Games Limited. Not affiliated with or endorsed by Grinding Gear Games.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

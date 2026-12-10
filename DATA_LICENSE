@@ -1,0 +1,37 @@
+# FreePoE Data & Content License
+
+## 1. Original FreePoE Contributions — CC0 1.0 Universal (Public Domain)
+
+To the extent possible under law, the FreePoE contributors waive all copyright
+and related or neighboring rights to **FreePoE's original contributions**,
+including:
+
+- Data schemas (`packages/schema`) and compiled database/JSON structures
+- Original community-written wiki prose, guides, and entity notes in `content/`
+- Original documentation and patch changelog formatting
+
+These original contributions are dedicated to the public domain under
+**CC0 1.0 Universal** (https://creativecommons.org/publicdomain/zero/1.0/).
+
+## 2. Grinding Gear Games Intellectual Property & Fan Content Policy
+
+**CC0 1.0 does NOT apply to Path of Exile 2 game data, internal identifiers,
+game text/strings, flavour text, names, or trademarks.**
+
+Path of Exile 2 and all related game data, names, strings, and trademarks are
+the exclusive intellectual property of **Grinding Gear Games Limited** (GGG).
+FreePoE is an unofficial, fan-made, non-commercial open-source project and is
+**not affiliated with, endorsed by, or sponsored by Grinding Gear Games**.
+
+Game data referenced or compiled by FreePoE is sourced from community exports
+(such as `repoe-fork/poe2`) and used in accordance with Grinding Gear Games'
+Fan Content Policy. Downstream tool authors who redistribute compiled outputs
+containing game strings or data are responsible for complying with Grinding
+Gear Games' Terms of Use and Fan Content Policy.
+
+## 3. Third-Party Wiki Prohibition
+
+Contributors must **never** copy or paste prose from third-party wikis or
+databases (including `poe2wiki.net`, `poewiki.net`, or `poe2db.tw`), whose
+licenses (such as CC-BY-SA) are incompatible with CC0 1.0. All prose in
+`content/` must be original work written by FreePoE contributors.

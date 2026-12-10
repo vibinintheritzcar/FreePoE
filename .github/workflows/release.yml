@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "patch-*"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages & compile release
+        run: |
+          pnpm build:packages
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          pnpm build:data --out dist/release --version "${GITHUB_REF_NAME}"
+
+      - name: Package schemas archive (deterministic)
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -cf - -C dist/release schemas | gzip -n -9 > dist/release/freepoe-schemas.tar.gz
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/release/freepoe.sqlite
+            dist/release/freepoe-all.json.gz
+            dist/release/entities.jsonl
+            dist/release/freepoe-schemas.tar.gz
+            dist/release/manifest.json
+            changelogs/*.md
+          generate_release_notes: true

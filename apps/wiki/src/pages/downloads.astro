@@ -1,0 +1,134 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { formatBytes, getManifest } from "../lib/data.js";
+
+const manifest = getManifest();
+const primaryFiles = manifest.files.filter(
+  (f) => f.format === "sqlite" || f.format === "json.gz" || f.format === "jsonl"
+);
+const jsonFiles = manifest.files.filter((f) => f.format === "json");
+const schemaFiles = manifest.files.filter((f) => f.format === "json-schema");
+---
+
+<BaseLayout title="Downloads & Tool Developer Hub">
+  <h1>Downloads &amp; Tool Developer Hub</h1>
+  <p class="muted">
+    Every FreePoE release is built deterministically from pinned upstream data using
+    <code>SOURCE_DATE_EPOCH</code>, <code>gzip -n</code>, and sorted SQLite inserts + <code>VACUUM</code>.
+    All historical patch releases remain permanently downloadable on GitHub Releases so PoE 2 tools can pin versions.
+  </p>
+
+  <div class="entity-frame">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+      <div>
+        <div class="muted" style="font-size:0.8rem;">PoE 2 Game Patch</div>
+        <strong style="font-size:1.15rem;"><code>{manifest.gamePatch}</code></strong>
+      </div>
+      <div>
+        <div class="muted" style="font-size:0.8rem;">Upstream Snapshot</div>
+        <code>{manifest.upstream.provider}@{manifest.upstream.commit}</code>
+      </div>
+      <div>
+        <div class="muted" style="font-size:0.8rem;">Schema Version</div>
+        <code>{manifest.schemaVersion}</code>
+      </div>
+      <div>
+        <div class="muted" style="font-size:0.8rem;">SOURCE_DATE_EPOCH</div>
+        <code>{manifest.sourceDateEpoch}</code>
+      </div>
+    </div>
+  </div>
+
+  <h2>Primary Release Bundles</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Format</th>
+        <th>Size</th>
+        <th>SHA-256</th>
+      </tr>
+    </thead>
+    <tbody>
+      {primaryFiles.map((f) => (
+        <tr>
+          <td>
+            <a
+              href={`https://github.com/vibinintheritzcar/FreePoE/releases/latest/download/${f.path}`}
+              rel="noopener"
+            >
+              <code>{f.path}</code>
+            </a>
+          </td>
+          <td><span class="badge">{f.format}</span></td>
+          <td>{formatBytes(f.bytes)}</td>
+          <td><code style="font-size:0.75rem;">{f.sha256}</code></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>Quickstart: Querying <code>freepoe.sqlite</code></h2>
+  <pre><code>{`# Instant offline FTS5 search (Python standard library — zero dependencies)
+python3 -c '
+import sqlite3
+con = sqlite3.connect("freepoe.sqlite")
+for row in con.execute("""
+  SELECT type, id, name FROM entities_fts
+  WHERE entities_fts MATCH "lightning"
+  ORDER BY bm25(entities_fts) LIMIT 10
+"""):
+    print(row)
+'`}</code></pre>
+
+  <h2>Per-Category JSON Files ({jsonFiles.length})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Size</th>
+        <th>SHA-256</th>
+      </tr>
+    </thead>
+    <tbody>
+      {jsonFiles.map((f) => (
+        <tr>
+          <td><code>{f.path}</code></td>
+          <td>{formatBytes(f.bytes)}</td>
+          <td><code style="font-size:0.75rem;">{f.sha256.slice(0, 24)}&hellip;</code></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>JSON Schema Contracts (Draft 2020-12 — {schemaFiles.length} files)</h2>
+  <p class="muted">
+    Generated natively from <code>@freepoe/schema</code> (Zod 4) for codegen &amp; validation in Rust, Python, C#, Go, or Lua.
+  </p>
+  <div class="grid">
+    {schemaFiles.map((f) => (
+      <div class="card" style="padding:0.75rem 1rem;">
+        <code>{f.path}</code>
+        <div class="muted" style="font-size:0.78rem;margin-top:0.25rem;">{formatBytes(f.bytes)}</div>
+      </div>
+    ))}
+  </div>
+
+  <h2>TypeScript / JavaScript SDK (<code>@freepoe/sdk</code>)</h2>
+  <pre><code>{`import { FreePoEClient } from "@freepoe/sdk";
+
+const client = await FreePoEClient.fromUrl("/path/to/freepoe-all.json");
+const gem = client.getBySlug("skill_gem", "lightning-arrow");
+const effects = client.getGrantedEffectsForGem(gem.id);
+const update = await FreePoEClient.checkForUpdate("https://.../manifest.json", client.gamePatch);`}</code></pre>
+
+  <h2>Embeddable Hover Tooltips (Original CSS, Zero Game Art)</h2>
+  <p class="muted">
+    Hover to preview: <a href="/gems/lightning-arrow/" data-freepoe="gem:lightning-arrow">Lightning Arrow</a> ·
+    <a href="/uniques/widowhail/" data-freepoe="unique:widowhail" style="color:var(--cat-unique);">Widowhail</a>.
+    Drop this snippet into any PoE 2 build guide or fan site:
+  </p>
+  <pre><code>{`<a href="/gems/lightning-arrow/" data-freepoe="gem:lightning-arrow">Lightning Arrow</a>
+<script src="/embed/freepoe-tooltips.js" defer></script>`}</code></pre>
+  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+</BaseLayout>
