@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getNotableAndKeystonePassives, getPassiveNeighbors } from "../../lib/data.js";
+import { getNotableAndKeystonePassives, getPassiveNeighbors , withBase } from "../../lib/data.js";
 
 export function getStaticPaths() {
   return getNotableAndKeystonePassives().map((node) => ({
@@ -15,7 +15,7 @@ const browsableSlugs = new Set(getNotableAndKeystonePassives().map((n) => n.slug
 ---
 
 <BaseLayout title={node.name}>
-  <p style="margin-top:0;"><a href="/passives/">&larr; All Keystones &amp; Notables</a></p>
+  <p style="margin-top:0;"><a href={withBase("/passives/")}>&larr; All Keystones &amp; Notables</a></p>
 
   <div class="entity-frame">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
@@ -64,7 +64,7 @@ const browsableSlugs = new Set(getNotableAndKeystonePassives().map((n) => n.slug
           {neighbors.map((nb) => (
             <li>
               {browsableSlugs.has(nb.slug) ? (
-                <a href={`/passives/${nb.slug}/`}>{nb.name || nb.hash}</a>
+                <a href={withBase(`/passives/${nb.slug}/`)}>{nb.name || nb.hash}</a>
               ) : (
                 <span>{nb.name || `Node ${nb.hash}`}</span>
               )}{" "}

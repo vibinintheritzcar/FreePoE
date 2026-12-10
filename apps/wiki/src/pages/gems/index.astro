@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getSkillGems } from "../../lib/data.js";
+import { getSkillGems , withBase } from "../../lib/data.js";
 
 const gems = [...getSkillGems()].sort((a, b) => a.name.localeCompare(b.name));
 const gemTypes = Array.from(new Set(gems.map((g) => g.gemType))).sort();
@@ -47,7 +47,7 @@ const colors = Array.from(new Set(gems.map((g) => g.color))).sort();
           data-type={g.gemType}
           data-color={g.color}
         >
-          <td><a href={`/gems/${g.slug}/`} data-freepoe={`gem:${g.slug}`}><strong>{g.name}</strong></a></td>
+          <td><a href={withBase(`/gems/${g.slug}/`)} data-freepoe={`gem:${g.slug}`}><strong>{g.name}</strong></a></td>
           <td><span class="badge badge-gem">{g.gemType}</span></td>
           <td><code>{g.color}</code></td>
           <td class="entity-id">{g.id}</td>
@@ -56,7 +56,7 @@ const colors = Array.from(new Set(gems.map((g) => g.color))).sort();
     </tbody>
   </table>
 
-  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <script is:inline src={withBase("/embed/freepoe-tooltips.js")} defer></script>
   <script is:inline>
     const input = document.getElementById("gem-filter");
     const typeSelect = document.getElementById("gem-type-facet");

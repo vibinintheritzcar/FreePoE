@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getChangelogs } from "../../lib/data.js";
+import { getChangelogs , withBase } from "../../lib/data.js";
 
 const changelogs = getChangelogs();
 ---
@@ -14,7 +14,7 @@ const changelogs = getChangelogs();
 
   <div class="grid">
     {changelogs.map((c) => (
-      <a href={`/changelogs/${c.id}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+      <a href={withBase(`/changelogs/${c.id}/`)} class="card" style="display:block;text-decoration:none;color:inherit;">
         <strong style="color:var(--text-primary);">{c.title}</strong>
         <div class="entity-id" style="margin-top:0.35rem;">changelogs/{c.id}.md</div>
       </a>

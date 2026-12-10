@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getAugments } from "../../lib/data.js";
+import { getAugments , withBase } from "../../lib/data.js";
 
 const augments = [...getAugments()].sort((a, b) => a.name.localeCompare(b.name));
 ---
@@ -32,7 +32,7 @@ const augments = [...getAugments()].sort((a, b) => a.name.localeCompare(b.name))
     <tbody>
       {augments.map((a) => (
         <tr data-search={`${a.name} ${a.id} ${a.effects.map((e) => e.slot + " " + e.derivedText.join(" ")).join(" ")}`.toLowerCase()}>
-          <td><a href={`/augments/${a.slug}/`} style="color:var(--cat-augment);"><strong>{a.name}</strong></a></td>
+          <td><a href={withBase(`/augments/${a.slug}/`)} style="color:var(--cat-augment);"><strong>{a.name}</strong></a></td>
           <td>{a.effects.map((e) => <span class="badge badge-augment" style="margin-right:0.25rem;">{e.slot}</span>)}</td>
           <td class="entity-id">{a.id}</td>
         </tr>

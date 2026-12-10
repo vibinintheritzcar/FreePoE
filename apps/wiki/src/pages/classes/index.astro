@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getAscendancies, getCharacterClasses } from "../../lib/data.js";
+import { getAscendancies, getCharacterClasses , withBase } from "../../lib/data.js";
 
 const classes = [...getCharacterClasses()].sort((a, b) => a.integerId - b.integerId);
 const ascendancies = [...getAscendancies()].sort((a, b) => a.name.localeCompare(b.name));
@@ -14,7 +14,7 @@ const ascendancies = [...getAscendancies()].sort((a, b) => a.name.localeCompare(
 
   <div class="grid">
     {classes.map((c) => (
-      <a href={`/classes/${c.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+      <a href={withBase(`/classes/${c.slug}/`)} class="card" style="display:block;text-decoration:none;color:inherit;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
           <strong style="color:var(--cat-class);font-size:1.05rem;">{c.name}</strong>
           <span class="badge badge-class">STR {c.baseStats.strength} / DEX {c.baseStats.dexterity} / INT {c.baseStats.intelligence}</span>
@@ -27,7 +27,7 @@ const ascendancies = [...getAscendancies()].sort((a, b) => a.name.localeCompare(
   <h2>Ascendancies ({ascendancies.length})</h2>
   <div class="grid">
     {ascendancies.map((a) => (
-      <a href={`/ascendancies/${a.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+      <a href={withBase(`/ascendancies/${a.slug}/`)} class="card" style="display:block;text-decoration:none;color:inherit;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
           <strong style="color:var(--text-primary);">{a.name}</strong>
           <span class="badge">{a.id}</span>

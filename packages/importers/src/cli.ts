@@ -106,7 +106,30 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.error("Usage: freepoe-import <import|diff> [options]");
+  if (cmd === "import-dat") {
+    const lock = SourcesLockSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(repoRoot, "sources.lock.json"), "utf8"))
+    );
+    const patch = getArg(args, "--patch") ?? lock.activePatch;
+    const datDir = getArg(args, "--dat-tables") ?? process.env["FREEPOE_DAT_TABLES_DIR"];
+    const outDir = getArg(args, "--out") ?? path.join(repoRoot, "data", "generated", patch);
+    if (!datDir || !fs.existsSync(datDir)) {
+      console.error("Usage: freepoe-import import-dat --dat-tables <path-to-decoded-dat-json-dir> [--patch <ver>]");
+      console.error("Decode tables from GGG CDN/GGPK first using `npx pathofexile-dat` with dat-export.config.example.json.");
+      process.exit(1);
+    }
+    const { importFromDatTables, writeDatTablesDataset } = await import("./dat-tables-importer.js");
+    const dat = importFromDatTables(datDir);
+    writeDatTablesDataset(dat, outDir);
+    console.log(
+      `Imported decoded .datc64 tables into ${outDir}: ` +
+        `${dat.monsters.length} monsters, ${dat.quests.length} quests, ${dat.npcs.length} NPCs, ` +
+        `${dat.craftingRecipes.length} crafting recipes, ${dat.shrines.length} shrines, ${dat.strongboxes.length} strongboxes.`
+    );
+    return;
+  }
+
+  console.error("Usage: freepoe-import <import|import-dat|diff> [options]");
   process.exit(1);
 }
 

@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getWikiArticles } from "../../lib/data.js";
+import { getWikiArticles , withBase } from "../../lib/data.js";
 
 const articles = getWikiArticles();
 ---
@@ -14,7 +14,7 @@ const articles = getWikiArticles();
 
   <div class="grid">
     {articles.map((a) => (
-      <a href={`/articles/${a.slug}/`} class="card" style="display:block;text-decoration:none;color:inherit;">
+      <a href={withBase(`/articles/${a.slug}/`)} class="card" style="display:block;text-decoration:none;color:inherit;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
           <strong style="color:var(--text-primary);">{a.title}</strong>
           <span class="badge badge-article">{a.category}</span>

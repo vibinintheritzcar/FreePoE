@@ -1,5 +1,5 @@
 ---
-import { getManifest } from "../lib/data.js";
+import { getManifest, withBase } from "../lib/data.js";
 import "../styles/global.css";
 
 interface Props {
@@ -19,14 +19,14 @@ const manifest = getManifest();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — FreePoE</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <link href={withBase("/pagefind/pagefind-ui.css")} rel="stylesheet" />
   </head>
   <body>
     <header class="site-header">
       <div class="container header-inner">
         <div style="display:flex;align-items:center;gap:0.75rem;">
-          <a href="/" class="brand">
+          <a href={withBase("/")} class="brand">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <polygon points="12,2 22,12 12,22 2,12" stroke="#d4af63" stroke-width="1.8" fill="rgba(212,175,99,0.12)" />
               <circle cx="12" cy="12" r="3" fill="#d4af63" />
@@ -36,15 +36,15 @@ const manifest = getManifest();
           <span class="patch-pill">PoE 2 {manifest.gamePatch}</span>
         </div>
         <nav class="nav-links" aria-label="Main navigation">
-          <a href="/gems/">Gems</a>
-          <a href="/uniques/">Uniques</a>
-          <a href="/augments/">Augments</a>
-          <a href="/classes/">Classes</a>
-          <a href="/passives/">Passives</a>
-          <a href="/areas/">Areas</a>
-          <a href="/keywords/">Keywords</a>
-          <a href="/changelogs/">Changelogs</a>
-          <a href="/downloads/">Downloads &amp; API</a>
+          <a href={withBase("/gems/")}>Gems</a>
+          <a href={withBase("/uniques/")}>Uniques</a>
+          <a href={withBase("/augments/")}>Augments</a>
+          <a href={withBase("/classes/")}>Classes</a>
+          <a href={withBase("/passives/")}>Passives</a>
+          <a href={withBase("/areas/")}>Areas</a>
+          <a href={withBase("/keywords/")}>Keywords</a>
+          <a href={withBase("/changelogs/")}>Changelogs</a>
+          <a href={withBase("/downloads/")}>Downloads &amp; API</a>
         </nav>
       </div>
     </header>

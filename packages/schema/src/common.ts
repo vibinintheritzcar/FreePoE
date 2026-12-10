@@ -19,6 +19,12 @@ export const ENTITY_TYPES = [
   "keyword",
   "flavour_text",
   "cost_type",
+  "monster",
+  "quest",
+  "npc",
+  "crafting_recipe",
+  "shrine",
+  "strongbox",
   "wiki_article",
 ] as const;
 

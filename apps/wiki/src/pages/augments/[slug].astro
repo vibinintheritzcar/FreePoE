@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getAugments } from "../../lib/data.js";
+import { getAugments , withBase } from "../../lib/data.js";
 
 export function getStaticPaths() {
   return getAugments().map((augment) => ({
@@ -13,7 +13,7 @@ const { augment } = Astro.props;
 ---
 
 <BaseLayout title={augment.name}>
-  <p style="margin-top:0;"><a href="/augments/">&larr; All Augments</a></p>
+  <p style="margin-top:0;"><a href={withBase("/augments/")}>&larr; All Augments</a></p>
 
   <div class="entity-frame">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">

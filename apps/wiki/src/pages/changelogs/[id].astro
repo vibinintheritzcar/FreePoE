@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getChangelogs } from "../../lib/data.js";
+import { getChangelogs , withBase } from "../../lib/data.js";
 
 export function getStaticPaths() {
   return getChangelogs().map((doc) => ({
@@ -13,6 +13,6 @@ const { doc } = Astro.props;
 ---
 
 <BaseLayout title={doc.title}>
-  <p style="margin-top:0;"><a href="/changelogs/">&larr; All Changelogs</a></p>
+  <p style="margin-top:0;"><a href={withBase("/changelogs/")}>&larr; All Changelogs</a></p>
   <article set:html={doc.html} />
 </BaseLayout>

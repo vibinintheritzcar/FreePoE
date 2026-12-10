@@ -185,3 +185,9 @@ export function formatCosts(costs?: Record<string, number>): string {
   if (entries.length === 0) return "—";
   return entries.map(([k, v]) => `${v} ${k}`).join(", ");
 }
+
+export function withBase(pathname: string): string {
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+  const clean = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return `${base}${clean}`;
+}

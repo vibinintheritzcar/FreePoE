@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { formatBytes, getManifest } from "../lib/data.js";
+import { formatBytes, getManifest , withBase } from "../lib/data.js";
 
 const manifest = getManifest();
 const primaryFiles = manifest.files.filter(
@@ -124,11 +124,11 @@ const update = await FreePoEClient.checkForUpdate("https://.../manifest.json", c
 
   <h2>Embeddable Hover Tooltips (Original CSS, Zero Game Art)</h2>
   <p class="muted">
-    Hover to preview: <a href="/gems/lightning-arrow/" data-freepoe="gem:lightning-arrow">Lightning Arrow</a> ·
-    <a href="/uniques/widowhail/" data-freepoe="unique:widowhail" style="color:var(--cat-unique);">Widowhail</a>.
+    Hover to preview: <a href={withBase("/gems/lightning-arrow/")} data-freepoe="gem:lightning-arrow">Lightning Arrow</a> ·
+    <a href={withBase("/uniques/widowhail/")} data-freepoe="unique:widowhail" style="color:var(--cat-unique);">Widowhail</a>.
     Drop this snippet into any PoE 2 build guide or fan site:
   </p>
-  <pre><code>{`<a href="/gems/lightning-arrow/" data-freepoe="gem:lightning-arrow">Lightning Arrow</a>
-<script src="/embed/freepoe-tooltips.js" defer></script>`}</code></pre>
-  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <pre><code>{`<a href="https://vibinintheritzcar.github.io/FreePoE/gems/lightning-arrow/" data-freepoe="gem:lightning-arrow">Lightning Arrow</a>
+<script src="https://vibinintheritzcar.github.io/FreePoE/embed/freepoe-tooltips.js" defer></script>`}</code></pre>
+  <script is:inline src={withBase("/embed/freepoe-tooltips.js")} defer></script>
 </BaseLayout>

@@ -1,8 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getPassiveTree } from "../../lib/data.js";
+import { getPassiveTree, withBase } from "../../lib/data.js";
 
 const tree = getPassiveTree();
+const treeDataUrl = withBase("/embed/passive-tree-render.json");
+const passiveBaseUrl = withBase("/passives/");
 ---
 
 <BaseLayout title="Interactive Passive Skill Tree Explorer">
@@ -14,7 +16,7 @@ const tree = getPassiveTree();
         ({tree.edges.length.toLocaleString()} edges) rendered directly from <code>passive_tree.json</code>.
       </p>
     </div>
-    <a href="/passives/">&larr; Keystones &amp; Notables List</a>
+    <a href={withBase("/passives/")}>&larr; Keystones &amp; Notables List</a>
   </div>
 
   <div class="filter-bar" style="margin-top:0.5rem;">
@@ -53,7 +55,7 @@ const tree = getPassiveTree();
     </aside>
   </div>
 
-  <script is:inline>
+  <script is:inline define:vars={{ treeDataUrl, passiveBaseUrl }}>
     (async function () {
       const canvas = document.getElementById("passive-canvas");
       const status = document.getElementById("tree-status");
@@ -66,7 +68,7 @@ const tree = getPassiveTree();
       if (!canvas) return;
 
       const ctx = canvas.getContext("2d");
-      const res = await fetch("/embed/passive-tree-render.json");
+      const res = await fetch(treeDataUrl);
       const data = await res.json();
       const nodes = data.nodes;
       const edges = data.edges;
@@ -243,7 +245,7 @@ const tree = getPassiveTree();
             insStats.appendChild(li);
           }
           insLink.innerHTML = best.s
-            ? `<a href="/passives/${best.s}/">Open full passive page &rarr;</a>`
+            ? `<a href="${passiveBaseUrl}${best.s}/">Open full passive page &rarr;</a>`
             : `<span class="muted" style="font-size:0.82rem;">Small travel node (full stats in freepoe.sqlite)</span>`;
           draw();
         }

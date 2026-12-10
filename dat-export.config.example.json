@@ -1,0 +1,13 @@
+{
+  "patch": "4.5.5.10",
+  "translations": ["English"],
+  "tables": [
+    { "name": "MonsterVarieties" },
+    { "name": "Quests" },
+    { "name": "NPCs" },
+    { "name": "DeliriumInstillingRecipes" },
+    { "name": "Essences" },
+    { "name": "Shrines" },
+    { "name": "Chests" }
+  ]
+}

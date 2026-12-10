@@ -2,6 +2,7 @@ export * from "./common.js";
 export * from "./entities/augment.js";
 export * from "./entities/base-item.js";
 export * from "./entities/character.js";
+export * from "./entities/dat-tables.js";
 export * from "./entities/modifier.js";
 export * from "./entities/passive-tree.js";
 export * from "./entities/skill.js";

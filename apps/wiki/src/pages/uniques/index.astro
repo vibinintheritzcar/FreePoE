@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getUniqueItems } from "../../lib/data.js";
+import { getUniqueItems , withBase } from "../../lib/data.js";
 
 const uniques = [...getUniqueItems()].sort((a, b) => a.name.localeCompare(b.name));
 const itemClasses = Array.from(new Set(uniques.map((u) => u.itemClass))).sort();
@@ -39,7 +39,7 @@ const itemClasses = Array.from(new Set(uniques.map((u) => u.itemClass))).sort();
       {uniques.map((u) => (
         <tr data-search={`${u.name} ${u.itemClass} ${u.id}`.toLowerCase()} data-class={u.itemClass}>
           <td>
-            <a href={`/uniques/${u.slug}/`} data-freepoe={`unique:${u.slug}`} style="color:var(--cat-unique);">
+            <a href={withBase(`/uniques/${u.slug}/`)} data-freepoe={`unique:${u.slug}`} style="color:var(--cat-unique);">
               <strong>{u.name}</strong>
             </a>
           </td>
@@ -51,7 +51,7 @@ const itemClasses = Array.from(new Set(uniques.map((u) => u.itemClass))).sort();
     </tbody>
   </table>
 
-  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <script is:inline src={withBase("/embed/freepoe-tooltips.js")} defer></script>
   <script is:inline>
     const input = document.getElementById("unique-filter");
     const classSelect = document.getElementById("unique-class-facet");

@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getNotableAndKeystonePassives, getPassiveTree } from "../../lib/data.js";
+import { getNotableAndKeystonePassives, getPassiveTree , withBase } from "../../lib/data.js";
 
 const tree = getPassiveTree();
 const nodes = [...getNotableAndKeystonePassives()].sort((a, b) => {
@@ -20,7 +20,7 @@ const nodeTypes = Array.from(new Set(nodes.map((n) => n.nodeType))).sort();
       </p>
     </div>
     <a
-      href="/passives/tree/"
+      href={withBase("/passives/tree/")}
       style="display:inline-block;padding:0.55rem 1rem;border-radius:6px;background:var(--accent-gold);color:#0b0c10;font-weight:700;text-decoration:none;"
     >
       Open Interactive Passive Tree &rarr;
@@ -58,7 +58,7 @@ const nodeTypes = Array.from(new Set(nodes.map((n) => n.nodeType))).sort();
         >
           <td>
             <a
-              href={`/passives/${n.slug}/`}
+              href={withBase(`/passives/${n.slug}/`)}
               data-freepoe={`passive:${n.slug}`}
               style={n.nodeType === "keystone" ? "color:var(--cat-keystone);" : ""}
             >
@@ -73,7 +73,7 @@ const nodeTypes = Array.from(new Set(nodes.map((n) => n.nodeType))).sort();
     </tbody>
   </table>
 
-  <script is:inline src="/embed/freepoe-tooltips.js" defer></script>
+  <script is:inline src={withBase("/embed/freepoe-tooltips.js")} defer></script>
   <script is:inline>
     const input = document.getElementById("passive-filter");
     const typeSelect = document.getElementById("passive-type-facet");

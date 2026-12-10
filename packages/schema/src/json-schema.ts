@@ -3,6 +3,14 @@ import { OverrideFileSchema, SourcesLockSchema } from "./common.js";
 import { AugmentSchema } from "./entities/augment.js";
 import { BaseItemSchema } from "./entities/base-item.js";
 import { AscendancySchema, CharacterClassSchema } from "./entities/character.js";
+import {
+  CraftingRecipeSchema,
+  MonsterVarietySchema,
+  NpcSchema,
+  QuestSchema,
+  ShrineSchema,
+  StrongboxSchema,
+} from "./entities/dat-tables.js";
 import { ModifierSchema } from "./entities/modifier.js";
 import { PassiveNodeSchema, PassiveTreeSchema } from "./entities/passive-tree.js";
 import { GrantedEffectSchema, SkillGemSchema } from "./entities/skill.js";
@@ -41,6 +49,12 @@ export const SCHEMA_REGISTRY = {
   "flavour-text": FlavourTextSchema,
   "cost-type": CostTypeSchema,
   "monster-level-stat": MonsterLevelStatSchema,
+  monster: MonsterVarietySchema,
+  quest: QuestSchema,
+  npc: NpcSchema,
+  "crafting-recipe": CraftingRecipeSchema,
+  shrine: ShrineSchema,
+  strongbox: StrongboxSchema,
   "wiki-article": WikiArticleSchema,
   "entity-note": EntityNoteSchema,
   "override-file": OverrideFileSchema,
