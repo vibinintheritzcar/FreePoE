@@ -4,14 +4,17 @@ import type {
   Ascendancy,
   Augment,
   BaseItem,
+  Buff,
   CharacterClass,
   GrantedEffect,
+  Keyword,
   PassiveNode,
   PassiveTree,
   ReleaseManifest,
   SkillGem,
   UniqueItem,
   WikiArticle,
+  WorldArea,
 } from "@freepoe/schema";
 import { marked } from "marked";
 
@@ -117,6 +120,22 @@ export function getPassiveNeighbors(hash: number): PassiveNode[] {
 
 export function getWikiArticles(): WikiArticle[] {
   return readCachedJson<WikiArticle[]>("json/wiki_articles.json");
+}
+
+export function getWorldAreas(): WorldArea[] {
+  return readCachedJson<WorldArea[]>("json/world_areas.json");
+}
+
+export function getBuffs(): Buff[] {
+  return readCachedJson<Buff[]>("json/buffs.json");
+}
+
+export function getKeywords(): Keyword[] {
+  return readCachedJson<Keyword[]>("json/keywords.json");
+}
+
+export function getAdditionalTrees(): PassiveTree[] {
+  return readCachedJson<PassiveTree[]>("json/additional_trees.json");
 }
 
 export interface ChangelogDoc {

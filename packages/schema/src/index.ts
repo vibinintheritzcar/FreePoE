@@ -9,5 +9,6 @@ export * from "./entities/stat.js";
 export * from "./entities/taxonomy.js";
 export * from "./entities/unique-item.js";
 export * from "./entities/wiki.js";
+export * from "./entities/world.js";
 export * from "./json-schema.js";
 export * from "./manifest.js";

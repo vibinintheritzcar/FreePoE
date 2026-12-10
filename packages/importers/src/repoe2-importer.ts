@@ -4,11 +4,16 @@ import type {
   Ascendancy,
   Augment,
   BaseItem,
+  Buff,
   CharacterClass,
+  CostType,
+  FlavourText,
   GrantedEffect,
   GrantedEffectLevel,
   ItemClass,
+  Keyword,
   Modifier,
+  MonsterLevelStat,
   PassiveEdge,
   PassiveGroup,
   PassiveNode,
@@ -19,7 +24,9 @@ import type {
   StatDescription,
   Tag,
   UniqueItem,
+  WorldArea,
 } from "@freepoe/schema";
+import { loadPoB2Uniques } from "./pob2-uniques.js";
 import { SlugAllocator, stableJsonStringify } from "./utils.js";
 
 export interface ImportedDataset {
@@ -37,6 +44,17 @@ export interface ImportedDataset {
   characterClasses: CharacterClass[];
   ascendancies: Ascendancy[];
   passiveTree: PassiveTree;
+  additionalTrees: PassiveTree[];
+  worldAreas: WorldArea[];
+  buffs: Buff[];
+  keywords: Keyword[];
+  flavourTexts: FlavourText[];
+  costTypes: CostType[];
+  monsterLevelStats: MonsterLevelStat[];
+}
+
+export interface ImportOptions {
+  pob2UniquesDir?: string;
 }
 
 function readJson<T>(filePath: string): T {
@@ -52,7 +70,11 @@ function byId<T extends { id: string }>(a: T, b: T): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export function importFromRePoE2(upstreamDataDir: string, patch: string): ImportedDataset {
+export function importFromRePoE2(
+  upstreamDataDir: string,
+  patch: string,
+  options: ImportOptions = {}
+): ImportedDataset {
   // 1. Item Classes
   const rawItemClasses = readJsonIfExists<Record<string, { name?: string; category_id?: string | null }>>(
     path.join(upstreamDataDir, "item_classes.json"),
@@ -507,8 +529,75 @@ export function importFromRePoE2(upstreamDataDir: string, patch: string): Import
       isAlternateArt: Boolean(u.is_alternate_art),
       baseVersion: u.base_version ?? null,
       renamedVersion: u.renamed_version ?? null,
+      baseItemName: null,
+      baseItemId: null,
+      league: null,
+      source: null,
+      variants: [],
+      implicits: [],
+      explicits: [],
     });
   }
+
+  // Enrich uniques with PathOfBuilding-PoE2 real explicit/implicit mods & base items
+  if (options.pob2UniquesDir && fs.existsSync(options.pob2UniquesDir)) {
+    const baseByName = new Map<string, BaseItem>();
+    for (const b of baseItems) {
+      if (b.name && !baseByName.has(b.name.toLowerCase())) {
+        baseByName.set(b.name.toLowerCase(), b);
+      }
+    }
+
+    const uniqueByName = new Map<string, UniqueItem[]>();
+    for (const u of uniqueMap.values()) {
+      const key = u.name.toLowerCase();
+      const arr = uniqueByName.get(key) ?? [];
+      arr.push(u);
+      uniqueByName.set(key, arr);
+    }
+
+    const pob2Records = loadPoB2Uniques(options.pob2UniquesDir);
+    for (const rec of pob2Records) {
+      const matchedBase = baseByName.get(rec.baseItemName.toLowerCase()) ?? null;
+      const existingList = uniqueByName.get(rec.name.toLowerCase());
+      if (existingList && existingList.length > 0) {
+        for (const target of existingList) {
+          if (target.explicits.length === 0) {
+            target.baseItemName = rec.baseItemName;
+            target.baseItemId = matchedBase?.id ?? null;
+            target.league = rec.league;
+            target.source = rec.source;
+            target.variants = rec.variants;
+            target.implicits = rec.implicits;
+            target.explicits = rec.explicits;
+          }
+        }
+      } else {
+        const id = `pob2:${rec.name}`;
+        if (!uniqueMap.has(id)) {
+          uniqueMap.set(id, {
+            id,
+            slug: uniqueSlugs.allocate(rec.name, id),
+            name: rec.name,
+            itemClass: matchedBase?.itemClass ?? rec.categoryFile.replace(/\.lua$/, ""),
+            inventoryWidth: matchedBase?.inventoryWidth ?? 1,
+            inventoryHeight: matchedBase?.inventoryHeight ?? 1,
+            isAlternateArt: false,
+            baseVersion: null,
+            renamedVersion: null,
+            baseItemName: rec.baseItemName,
+            baseItemId: matchedBase?.id ?? null,
+            league: rec.league,
+            source: rec.source,
+            variants: rec.variants,
+            implicits: rec.implicits,
+            explicits: rec.explicits,
+          });
+        }
+      }
+    }
+  }
+
   const uniqueItems = Array.from(uniqueMap.values()).sort(byId);
 
   // 10. Character Classes
@@ -732,6 +821,268 @@ export function importFromRePoE2(upstreamDataDir: string, patch: string): Import
     edges,
   };
 
+  const parseRawTree = (treeFile: string, treeId: string): PassiveTree | null => {
+    const full = path.join(upstreamDataDir, "passive_skill_trees", treeFile);
+    if (!fs.existsSync(full)) return null;
+    const raw = readJson<typeof rawTree>(full);
+    const rSet = new Set<number>(raw.roots ?? []);
+    const tGroups: PassiveGroup[] = [];
+    const tEdges: PassiveEdge[] = [];
+    const tPlacement = new Map<number, { groupId: number; orbit: number; orbitIndex: number }>();
+
+    for (const gKey of Object.keys(raw.groups ?? {}).sort((a, b) => Number(a) - Number(b))) {
+      const groupId = Number(gKey);
+      const g = raw.groups![gKey]!;
+      const nodeHashes: number[] = [];
+      for (const gp of g.passives ?? []) {
+        nodeHashes.push(gp.hash);
+        tPlacement.set(gp.hash, {
+          groupId,
+          orbit: gp.radius ?? 0,
+          orbitIndex: gp.position_clockwise ?? 0,
+        });
+        const conns = gp.connections ?? [];
+        const splines = gp.splines ?? [];
+        for (let i = 0; i < conns.length; i++) {
+          tEdges.push({ fromHash: gp.hash, toHash: conns[i]!, spline: splines[i] ?? null });
+        }
+      }
+      tGroups.push({ id: groupId, x: g.x, y: g.y, flag: g.flag ?? 0, nodeHashes: nodeHashes.sort((a, b) => a - b) });
+    }
+    tEdges.sort((a, b) => a.fromHash - b.fromHash || a.toHash - b.toHash);
+
+    const tSlugs = new SlugAllocator();
+    const tNodes: PassiveNode[] = Object.keys(raw.passives ?? {})
+      .sort((a, b) => Number(a) - Number(b))
+      .map((pKey) => {
+        const p = raw.passives![pKey]!;
+        const placement = tPlacement.get(p.hash);
+        let nodeType: PassiveNodeType = "small";
+        if (rSet.has(p.hash)) nodeType = "class_start";
+        else if (p.is_ascendancy_starting_node) nodeType = "ascendancy_start";
+        else if (p.is_keystone) nodeType = "keystone";
+        else if (p.is_notable) nodeType = "notable";
+        else if (p.is_jewel_socket) nodeType = "jewel_socket";
+        else if (p.is_multiple_choice) nodeType = "multiple_choice";
+        else if (p.is_multiple_choice_option) nodeType = "multiple_choice_option";
+
+        const st = Object.keys(p.stats ?? {})
+          .sort()
+          .map((statId) => {
+            if (!statFileMap.has(statId)) statFileMap.set(statId, new Set([`passive_skill_trees/${treeFile}`]));
+            return { statId, value: p.stats![statId]! };
+          });
+
+        const id = `${treeId}:${p.hash}`;
+        const name = p.name ?? "";
+        return {
+          id,
+          hash: p.hash,
+          gameId: p.id ?? "",
+          slug: tSlugs.allocate(name || p.id || id, id),
+          name,
+          nodeType,
+          groupId: placement?.groupId ?? null,
+          orbit: placement?.orbit ?? null,
+          orbitIndex: placement?.orbitIndex ?? null,
+          ascendancyId: p.ascendancy ?? null,
+          isFree: Boolean(p.is_free),
+          skillPoints: p.skill_points ?? 0,
+          weaponSetPoints: p.weapon_set_points ?? 0,
+          stats: st,
+          reminderText: [...(p.reminder_text ?? [])],
+          flavourText: p.flavour_text ?? "",
+        };
+      });
+
+    return {
+      treeId,
+      title: raw.title ?? treeId,
+      roots: [...(raw.roots ?? [])].sort((a, b) => a - b),
+      orbitRadii: [...(raw.orbit_radii ?? [])],
+      skillsPerOrbit: [...(raw.skills_per_orbit ?? [])],
+      groups: tGroups,
+      nodes: tNodes,
+      edges: tEdges,
+    };
+  };
+
+  const additionalTrees: PassiveTree[] = [];
+  for (const [file, id] of [
+    ["Atlas.json", "Atlas"],
+    ["EndgameMap.json", "EndgameMap"],
+    ["BrequelTree.json", "BrequelTree"],
+  ] as const) {
+    const parsed = parseRawTree(file, id);
+    if (parsed) additionalTrees.push(parsed);
+  }
+
+  // 13. World Areas
+  const rawWorldAreas = readJsonIfExists<
+    Record<
+      string,
+      {
+        id?: string;
+        name?: string;
+        act?: number;
+        area_level?: number;
+        is_town?: boolean;
+        has_waypoint?: boolean;
+        parent_town?: string | null;
+        connections?: string[];
+        bosses?: Array<{ id?: string; name?: string } | string>;
+        tags?: string[];
+        area_type_tags?: string[] | null;
+      }
+    >
+  >(path.join(upstreamDataDir, "world_areas.json"), {});
+
+  const areaSlugs = new SlugAllocator();
+  const worldAreas: WorldArea[] = Object.keys(rawWorldAreas)
+    .sort()
+    .map((id) => {
+      const a = rawWorldAreas[id]!;
+      const name = a.name || id;
+      const bosses = (a.bosses ?? [])
+        .map((b) => (typeof b === "string" ? b : b.name || b.id || ""))
+        .filter((s) => s.length > 0);
+      return {
+        id,
+        slug: areaSlugs.allocate(name, id),
+        name,
+        act: a.act ?? 0,
+        areaLevel: a.area_level ?? 0,
+        isTown: Boolean(a.is_town),
+        hasWaypoint: Boolean(a.has_waypoint),
+        parentTown: a.parent_town ?? null,
+        connections: [...(a.connections ?? [])].sort(),
+        bosses,
+        tags: [...(a.tags ?? [])].sort(),
+        areaTypeTags: [...(a.area_type_tags ?? [])].sort(),
+      };
+    });
+
+  // 14. Buffs & Debuffs
+  const rawBuffs = readJsonIfExists<
+    Record<
+      string,
+      {
+        name?: string;
+        category?: string | null;
+        description?: string;
+        invisible?: boolean;
+        removable?: boolean;
+        stack_limit?: number | null;
+        stats?: string[];
+      }
+    >
+  >(path.join(upstreamDataDir, "buffs.json"), {});
+
+  const buffSlugs = new SlugAllocator();
+  const buffs: Buff[] = Object.keys(rawBuffs)
+    .sort()
+    .map((id) => {
+      const b = rawBuffs[id]!;
+      const st = [...(b.stats ?? [])].sort();
+      for (const sid of st) {
+        if (!statFileMap.has(sid)) statFileMap.set(sid, new Set(["buffs.json"]));
+      }
+      const name = b.name || id;
+      return {
+        id,
+        slug: buffSlugs.allocate(name, id),
+        name,
+        category: b.category ?? null,
+        description: b.description ?? "",
+        invisible: Boolean(b.invisible),
+        removable: Boolean(b.removable),
+        stackLimit: b.stack_limit ?? null,
+        stats: st,
+      };
+    });
+
+  // 15. Keywords / Glossary
+  const rawKeywords = readJsonIfExists<Record<string, { term?: string; definition?: string }>>(
+    path.join(upstreamDataDir, "keywords.json"),
+    {}
+  );
+  const kwSlugs = new SlugAllocator();
+  const keywords: Keyword[] = Object.keys(rawKeywords)
+    .sort()
+    .map((id) => {
+      const k = rawKeywords[id]!;
+      const term = k.term || id;
+      return {
+        id,
+        slug: kwSlugs.allocate(term, id),
+        term,
+        definition: k.definition ?? "",
+      };
+    });
+
+  // 16. Flavour Texts
+  const rawFlavour = readJsonIfExists<Record<string, string>>(path.join(upstreamDataDir, "flavour.json"), {});
+  const flavSlugs = new SlugAllocator();
+  const flavourTexts: FlavourText[] = Object.keys(rawFlavour)
+    .sort()
+    .map((id) => ({
+      id,
+      slug: flavSlugs.allocate(id, id),
+      text: rawFlavour[id] ?? "",
+    }));
+
+  // 17. Cost Types
+  const rawCostTypes = readJsonIfExists<Record<string, { format_text?: string; stat?: string | null }>>(
+    path.join(upstreamDataDir, "cost_types.json"),
+    {}
+  );
+  const costSlugs = new SlugAllocator();
+  const costTypes: CostType[] = Object.keys(rawCostTypes)
+    .sort()
+    .map((id) => {
+      const c = rawCostTypes[id]!;
+      return {
+        id,
+        slug: costSlugs.allocate(id, id),
+        formatText: c.format_text ?? id,
+        statId: c.stat ?? null,
+      };
+    });
+
+  // 18. Default Monster Level Stats
+  const rawMonsterStats = readJsonIfExists<
+    Record<
+      string,
+      {
+        life: number;
+        ally_life: number;
+        armour: number;
+        evasion: number;
+        accuracy: number;
+        experience: number;
+        physical_damage: number;
+      }
+    >
+  >(path.join(upstreamDataDir, "default_monster_stats.json"), {});
+
+  const monsterLevelStats: MonsterLevelStat[] = Object.keys(rawMonsterStats)
+    .map((k) => Number(k))
+    .filter((n) => Number.isInteger(n))
+    .sort((a, b) => a - b)
+    .map((level) => {
+      const m = rawMonsterStats[String(level)]!;
+      return {
+        level,
+        life: m.life,
+        allyLife: m.ally_life,
+        armour: m.armour,
+        evasion: m.evasion,
+        accuracy: m.accuracy,
+        experience: m.experience,
+        physicalDamage: m.physical_damage,
+      };
+    });
+
   // Finalize first-class Stats table from all observed stat IDs
   const statSlugs = new SlugAllocator();
   const stats: Stat[] = Array.from(statFileMap.keys())
@@ -757,6 +1108,13 @@ export function importFromRePoE2(upstreamDataDir: string, patch: string): Import
     characterClasses,
     ascendancies,
     passiveTree,
+    additionalTrees,
+    worldAreas,
+    buffs,
+    keywords,
+    flavourTexts,
+    costTypes,
+    monsterLevelStats,
   };
 }
 
@@ -774,6 +1132,13 @@ export const GENERATED_FILES: Array<[keyof Omit<ImportedDataset, "patch">, strin
   ["characterClasses", "character_classes.json"],
   ["ascendancies", "ascendancies.json"],
   ["passiveTree", "passive_tree.json"],
+  ["additionalTrees", "additional_trees.json"],
+  ["worldAreas", "world_areas.json"],
+  ["buffs", "buffs.json"],
+  ["keywords", "keywords.json"],
+  ["flavourTexts", "flavour_texts.json"],
+  ["costTypes", "cost_types.json"],
+  ["monsterLevelStats", "monster_level_stats.json"],
 ];
 
 export function writeGeneratedDataset(dataset: ImportedDataset, outDir: string): void {

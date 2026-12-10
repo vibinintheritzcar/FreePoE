@@ -14,6 +14,11 @@ export const ENTITY_TYPES = [
   "character_class",
   "ascendancy",
   "passive_node",
+  "world_area",
+  "buff",
+  "keyword",
+  "flavour_text",
+  "cost_type",
   "wiki_article",
 ] as const;
 
@@ -104,5 +109,15 @@ export const SourcesLockSchema = z.object({
     commit: z.string().min(7),
     patch: z.string().min(1),
   }),
+  secondaryUpstreams: z
+    .record(
+      z.string(),
+      z.object({
+        provider: z.string().min(1),
+        repository: z.string().url(),
+        commit: z.string().min(7),
+      })
+    )
+    .optional(),
 });
 export type SourcesLock = z.infer<typeof SourcesLockSchema>;

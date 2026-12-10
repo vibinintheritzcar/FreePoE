@@ -4,10 +4,15 @@ import type {
   Ascendancy,
   Augment,
   BaseItem,
+  Buff,
   CharacterClass,
+  CostType,
+  FlavourText,
   GrantedEffect,
   ItemClass,
+  Keyword,
   Modifier,
+  MonsterLevelStat,
   PassiveTree,
   ReleaseFileEntry,
   SkillGem,
@@ -17,6 +22,7 @@ import type {
   Tag,
   UniqueItem,
   WikiArticle,
+  WorldArea,
 } from "@freepoe/schema";
 import Database from "better-sqlite3";
 import { canonicalJson, sha256Buffer, type CompiledEntityRow, type EntityLink } from "./json.js";
@@ -41,6 +47,13 @@ export interface SqliteEmitInput {
   characterClasses: CharacterClass[];
   ascendancies: Ascendancy[];
   passiveTree: PassiveTree;
+  additionalTrees: PassiveTree[];
+  worldAreas: WorldArea[];
+  buffs: Buff[];
+  keywords: Keyword[];
+  flavourTexts: FlavourText[];
+  costTypes: CostType[];
+  monsterLevelStats: MonsterLevelStat[];
   wikiArticles: WikiArticle[];
 }
 
@@ -186,7 +199,14 @@ export function emitSqliteDatabase(input: SqliteEmitInput): ReleaseFileEntry {
         inventory_height INTEGER NOT NULL,
         is_alternate_art INTEGER NOT NULL,
         base_version TEXT,
-        renamed_version TEXT
+        renamed_version TEXT,
+        base_item_name TEXT,
+        base_item_id TEXT,
+        league TEXT,
+        source TEXT,
+        variants_json TEXT NOT NULL,
+        implicits_json TEXT NOT NULL,
+        explicits_json TEXT NOT NULL
       );
 
       CREATE TABLE character_classes (
@@ -236,6 +256,75 @@ export function emitSqliteDatabase(input: SqliteEmitInput): ReleaseFileEntry {
         to_hash INTEGER NOT NULL,
         spline INTEGER,
         PRIMARY KEY (from_hash, to_hash)
+      );
+
+      CREATE TABLE additional_tree_nodes (
+        id TEXT PRIMARY KEY,
+        tree_id TEXT NOT NULL,
+        hash INTEGER NOT NULL,
+        game_id TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        name TEXT NOT NULL,
+        node_type TEXT NOT NULL,
+        stats_json TEXT NOT NULL,
+        derived_text_json TEXT NOT NULL
+      );
+
+      CREATE TABLE world_areas (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        act INTEGER NOT NULL,
+        area_level INTEGER NOT NULL,
+        is_town INTEGER NOT NULL,
+        has_waypoint INTEGER NOT NULL,
+        parent_town TEXT,
+        connections_json TEXT NOT NULL,
+        bosses_json TEXT NOT NULL,
+        tags_json TEXT NOT NULL
+      );
+
+      CREATE TABLE buffs (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        category TEXT,
+        description TEXT NOT NULL,
+        invisible INTEGER NOT NULL,
+        removable INTEGER NOT NULL,
+        stack_limit INTEGER,
+        stats_json TEXT NOT NULL
+      );
+
+      CREATE TABLE keywords (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        term TEXT NOT NULL,
+        definition TEXT NOT NULL
+      );
+
+      CREATE TABLE flavour_texts (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        text TEXT NOT NULL
+      );
+
+      CREATE TABLE cost_types (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        format_text TEXT NOT NULL,
+        stat_id TEXT
+      );
+
+      CREATE TABLE monster_level_stats (
+        level INTEGER PRIMARY KEY,
+        life REAL NOT NULL,
+        ally_life REAL NOT NULL,
+        armour REAL NOT NULL,
+        evasion REAL NOT NULL,
+        accuracy REAL NOT NULL,
+        experience REAL NOT NULL,
+        physical_damage REAL NOT NULL
       );
 
       CREATE TABLE wiki_articles (
@@ -431,7 +520,7 @@ export function emitSqliteDatabase(input: SqliteEmitInput): ReleaseFileEntry {
       }
 
       const insU = db.prepare(
-        "INSERT INTO unique_items (id, slug, name, item_class, inventory_width, inventory_height, is_alternate_art, base_version, renamed_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO unique_items (id, slug, name, item_class, inventory_width, inventory_height, is_alternate_art, base_version, renamed_version, base_item_name, base_item_id, league, source, variants_json, implicits_json, explicits_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       );
       for (const x of [...input.uniqueItems].sort((a, b) => (a.id < b.id ? -1 : 1))) {
         insU.run(
@@ -443,7 +532,14 @@ export function emitSqliteDatabase(input: SqliteEmitInput): ReleaseFileEntry {
           x.inventoryHeight,
           x.isAlternateArt ? 1 : 0,
           x.baseVersion ?? null,
-          x.renamedVersion ?? null
+          x.renamedVersion ?? null,
+          x.baseItemName ?? null,
+          x.baseItemId ?? null,
+          x.league ?? null,
+          x.source ?? null,
+          JSON.stringify(x.variants ?? []),
+          JSON.stringify(x.implicits ?? []),
+          JSON.stringify(x.explicits ?? [])
         );
       }
 
@@ -493,6 +589,83 @@ export function emitSqliteDatabase(input: SqliteEmitInput): ReleaseFileEntry {
         insPE.run(e.fromHash, e.toHash, e.spline ?? null);
       }
 
+      const insATN = db.prepare(
+        "INSERT INTO additional_tree_nodes (id, tree_id, hash, game_id, slug, name, node_type, stats_json, derived_text_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      for (const tree of [...input.additionalTrees].sort((a, b) => (a.treeId < b.treeId ? -1 : 1))) {
+        for (const n of [...tree.nodes].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+          insATN.run(
+            n.id,
+            tree.treeId,
+            n.hash,
+            n.gameId,
+            n.slug,
+            n.name,
+            n.nodeType,
+            canonicalJson(n.stats, false).trimEnd(),
+            JSON.stringify(n.derivedText ?? [])
+          );
+        }
+      }
+
+      const insArea = db.prepare(
+        "INSERT INTO world_areas (id, slug, name, act, area_level, is_town, has_waypoint, parent_town, connections_json, bosses_json, tags_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      for (const a of [...input.worldAreas].sort((x, y) => (x.id < y.id ? -1 : 1))) {
+        insArea.run(
+          a.id,
+          a.slug,
+          a.name,
+          a.act,
+          a.areaLevel,
+          a.isTown ? 1 : 0,
+          a.hasWaypoint ? 1 : 0,
+          a.parentTown ?? null,
+          JSON.stringify(a.connections),
+          JSON.stringify(a.bosses),
+          JSON.stringify(a.tags)
+        );
+      }
+
+      const insBuff = db.prepare(
+        "INSERT INTO buffs (id, slug, name, category, description, invisible, removable, stack_limit, stats_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      for (const b of [...input.buffs].sort((x, y) => (x.id < y.id ? -1 : 1))) {
+        insBuff.run(
+          b.id,
+          b.slug,
+          b.name,
+          b.category ?? null,
+          b.description,
+          b.invisible ? 1 : 0,
+          b.removable ? 1 : 0,
+          b.stackLimit ?? null,
+          JSON.stringify(b.stats)
+        );
+      }
+
+      const insKw = db.prepare("INSERT INTO keywords (id, slug, term, definition) VALUES (?, ?, ?, ?)");
+      for (const k of [...input.keywords].sort((x, y) => (x.id < y.id ? -1 : 1))) {
+        insKw.run(k.id, k.slug, k.term, k.definition);
+      }
+
+      const insFlav = db.prepare("INSERT INTO flavour_texts (id, slug, text) VALUES (?, ?, ?)");
+      for (const f of [...input.flavourTexts].sort((x, y) => (x.id < y.id ? -1 : 1))) {
+        insFlav.run(f.id, f.slug, f.text);
+      }
+
+      const insCost = db.prepare("INSERT INTO cost_types (id, slug, format_text, stat_id) VALUES (?, ?, ?, ?)");
+      for (const c of [...input.costTypes].sort((x, y) => (x.id < y.id ? -1 : 1))) {
+        insCost.run(c.id, c.slug, c.formatText, c.statId ?? null);
+      }
+
+      const insMLS = db.prepare(
+        "INSERT INTO monster_level_stats (level, life, ally_life, armour, evasion, accuracy, experience, physical_damage) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      for (const m of [...input.monsterLevelStats].sort((x, y) => x.level - y.level)) {
+        insMLS.run(m.level, m.life, m.allyLife, m.armour, m.evasion, m.accuracy, m.experience, m.physicalDamage);
+      }
+
       const insWA = db.prepare(
         "INSERT INTO wiki_articles (id, slug, title, category, summary, body_md, source_path) VALUES (?, ?, ?, ?, ?, ?, ?)"
       );
@@ -510,9 +683,13 @@ export function emitSqliteDatabase(input: SqliteEmitInput): ReleaseFileEntry {
       CREATE INDEX idx_entity_links_target ON entity_links(target_type, target_id);
       CREATE INDEX idx_base_items_class ON base_items(item_class);
       CREATE INDEX idx_modifiers_domain_gen ON modifiers(domain, generation_type);
+      CREATE INDEX idx_unique_items_base ON unique_items(base_item_id);
       CREATE INDEX idx_passive_nodes_type ON passive_nodes(node_type);
       CREATE INDEX idx_passive_nodes_asc ON passive_nodes(ascendancy_id);
       CREATE INDEX idx_passive_edges_to ON passive_edges(to_hash);
+      CREATE INDEX idx_additional_tree_nodes_tree ON additional_tree_nodes(tree_id);
+      CREATE INDEX idx_world_areas_act ON world_areas(act, area_level);
+      CREATE INDEX idx_buffs_category ON buffs(category);
       ANALYZE;
       VACUUM;
     `);

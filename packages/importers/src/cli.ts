@@ -39,6 +39,10 @@ async function main(): Promise<void> {
       getArg(args, "--source") ??
       process.env["FREEPOE_UPSTREAM_DIR"] ??
       "/home/antigravity/.cache/freepoe-upstream/repoe2/data";
+    const pob2UniquesDir =
+      getArg(args, "--pob2-uniques") ??
+      process.env["FREEPOE_POB2_UNIQUES_DIR"] ??
+      "/home/antigravity/.cache/freepoe-upstream/pob2/src/Data/Uniques";
     const outDir = getArg(args, "--out") ?? path.join(repoRoot, "data", "generated", patch);
     const checkOnly = args.includes("--check");
 
@@ -48,7 +52,9 @@ async function main(): Promise<void> {
       process.exit(1);
     }
 
-    const dataset = importFromRePoE2(sourceDir, patch);
+    const dataset = importFromRePoE2(sourceDir, patch, {
+      pob2UniquesDir: fs.existsSync(pob2UniquesDir) ? pob2UniquesDir : undefined,
+    });
 
     if (checkOnly) {
       const mismatches = checkGeneratedDataset(dataset, outDir);
@@ -62,12 +68,16 @@ async function main(): Promise<void> {
     }
 
     writeGeneratedDataset(dataset, outDir);
+    const enrichedUniques = dataset.uniqueItems.filter((u) => u.explicits.length > 0).length;
+    const extraTreeNodes = dataset.additionalTrees.reduce((acc, t) => acc + t.nodes.length, 0);
     console.log(
       `Imported PoE 2 patch ${patch} into ${outDir}: ` +
         `${dataset.baseItems.length} base items, ${dataset.modifiers.length} mods, ` +
         `${dataset.skillGems.length} skill gems, ${dataset.grantedEffects.length} granted effects, ` +
-        `${dataset.uniqueItems.length} uniques, ${dataset.augments.length} augments, ` +
-        `${dataset.passiveTree.nodes.length} passive nodes, ${dataset.stats.length} stats.`
+        `${dataset.uniqueItems.length} uniques (${enrichedUniques} with PoB2 mods), ${dataset.augments.length} augments, ` +
+        `${dataset.passiveTree.nodes.length} passive nodes (+${extraTreeNodes} Atlas/Endgame nodes), ` +
+        `${dataset.worldAreas.length} world areas, ${dataset.buffs.length} buffs, ${dataset.keywords.length} keywords, ` +
+        `${dataset.flavourTexts.length} flavour texts, ${dataset.stats.length} stats.`
     );
     return;
   }

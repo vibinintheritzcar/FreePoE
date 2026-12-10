@@ -86,6 +86,10 @@ export function diffDatasets(prev: ImportedDataset, next: ImportedDataset): Patc
     diffCollection("character_classes", prev.characterClasses, next.characterClasses),
     diffCollection("ascendancies", prev.ascendancies, next.ascendancies),
     diffCollection("passive_nodes", prev.passiveTree.nodes, next.passiveTree.nodes),
+    diffCollection("world_areas", prev.worldAreas ?? [], next.worldAreas ?? []),
+    diffCollection("buffs", prev.buffs ?? [], next.buffs ?? []),
+    diffCollection("keywords", prev.keywords ?? [], next.keywords ?? []),
+    diffCollection("flavour_texts", prev.flavourTexts ?? [], next.flavourTexts ?? []),
   ];
 
   const totals = categories.reduce(

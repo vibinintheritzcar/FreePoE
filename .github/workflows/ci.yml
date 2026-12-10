@@ -38,7 +38,17 @@ jobs:
           git -C /tmp/repoe2 remote add origin "$UPSTREAM_REPO"
           git -C /tmp/repoe2 fetch --depth 1 origin "$UPSTREAM_SHA"
           git -C /tmp/repoe2 checkout FETCH_HEAD
-          FREEPOE_UPSTREAM_DIR=/tmp/repoe2/data pnpm data:import:check
+
+          POB2_REPO=$(node -e 'console.log(require("./sources.lock.json").secondaryUpstreams.pob2.repository)')
+          POB2_SHA=$(node -e 'console.log(require("./sources.lock.json").secondaryUpstreams.pob2.commit)')
+          git init /tmp/pob2
+          git -C /tmp/pob2 remote add origin "$POB2_REPO"
+          git -C /tmp/pob2 sparse-checkout init --cone
+          git -C /tmp/pob2 sparse-checkout set src/Data/Uniques
+          git -C /tmp/pob2 fetch --depth 1 --filter=blob:none origin "$POB2_SHA"
+          git -C /tmp/pob2 checkout FETCH_HEAD
+
+          FREEPOE_UPSTREAM_DIR=/tmp/repoe2/data FREEPOE_POB2_UNIQUES_DIR=/tmp/pob2/src/Data/Uniques pnpm data:import:check
 
       - name: Validate schemas, overrides, and wiki-links
         run: pnpm validate

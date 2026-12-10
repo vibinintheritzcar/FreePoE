@@ -1,10 +1,17 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "activePatch": "0.5.5.10",
   "upstream": {
     "provider": "repoe-fork/poe2",
     "repository": "https://github.com/repoe-fork/poe2",
     "commit": "4eb0262760c83dde068921479bfa689bb9d576cd",
     "patch": "0.5.5.10"
+  },
+  "secondaryUpstreams": {
+    "pob2": {
+      "provider": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+      "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
+      "commit": "0ed218c5477844352ee8b1465ae895a64245a6e1"
+    }
   }
 }

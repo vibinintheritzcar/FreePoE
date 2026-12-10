@@ -44,6 +44,20 @@ const categories = [
     desc: `${manifest.counts["passive_node"] ?? 0} total graph nodes in SQLite; ${notableCount} keystones & notables browsable here.`,
   },
   {
+    href: "/areas/",
+    title: "World Areas & Maps",
+    count: manifest.counts["world_area"] ?? 0,
+    badge: "badge-article",
+    desc: "Campaign zones, towns, boss arenas, and endgame map areas.",
+  },
+  {
+    href: "/keywords/",
+    title: "Keywords & Glossary",
+    count: manifest.counts["keyword"] ?? 0,
+    badge: "badge-keystone",
+    desc: "In-game PoE 2 keyword popup definitions and glossary terms.",
+  },
+  {
     href: "/articles/",
     title: "Community Articles",
     count: articles.length,

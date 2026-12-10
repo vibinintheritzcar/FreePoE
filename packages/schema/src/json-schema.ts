@@ -10,6 +10,14 @@ import { StatDescriptionSchema, StatSchema } from "./entities/stat.js";
 import { ItemClassSchema, TagSchema } from "./entities/taxonomy.js";
 import { UniqueItemSchema } from "./entities/unique-item.js";
 import { EntityNoteSchema, WikiArticleSchema } from "./entities/wiki.js";
+import {
+  BuffSchema,
+  CostTypeSchema,
+  FlavourTextSchema,
+  KeywordSchema,
+  MonsterLevelStatSchema,
+  WorldAreaSchema,
+} from "./entities/world.js";
 import { ReleaseManifestSchema } from "./manifest.js";
 
 export const SCHEMA_REGISTRY = {
@@ -27,6 +35,12 @@ export const SCHEMA_REGISTRY = {
   ascendancy: AscendancySchema,
   "passive-node": PassiveNodeSchema,
   "passive-tree": PassiveTreeSchema,
+  "world-area": WorldAreaSchema,
+  buff: BuffSchema,
+  keyword: KeywordSchema,
+  "flavour-text": FlavourTextSchema,
+  "cost-type": CostTypeSchema,
+  "monster-level-stat": MonsterLevelStatSchema,
   "wiki-article": WikiArticleSchema,
   "entity-note": EntityNoteSchema,
   "override-file": OverrideFileSchema,

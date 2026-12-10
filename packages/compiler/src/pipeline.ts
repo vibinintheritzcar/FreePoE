@@ -4,10 +4,15 @@ import {
   AscendancySchema,
   AugmentSchema,
   BaseItemSchema,
+  BuffSchema,
   CharacterClassSchema,
+  CostTypeSchema,
+  FlavourTextSchema,
   GrantedEffectSchema,
   ItemClassSchema,
+  KeywordSchema,
   ModifierSchema,
+  MonsterLevelStatSchema,
   PassiveTreeSchema,
   SkillGemSchema,
   SourcesLockSchema,
@@ -15,24 +20,10 @@ import {
   StatSchema,
   TagSchema,
   UniqueItemSchema,
-  type Ascendancy,
-  type Augment,
-  type BaseItem,
-  type CharacterClass,
-  type EntityType,
-  type GrantedEffect,
-  type ItemClass,
-  type Modifier,
-  type PassiveTree,
+  WorldAreaSchema,
   type ReleaseFileEntry,
   type ReleaseManifest,
-  type SkillGem,
   type SourcesLock,
-  type Stat,
-  type StatDescription,
-  type Tag,
-  type UniqueItem,
-  type WikiArticle,
 } from "@freepoe/schema";
 import { extractWikiLinks, loadContentDir } from "./content-loader.js";
 import { emitJsonArtifacts, type CompiledEntityRow, type EntityLink } from "./emitters/json.js";
@@ -62,6 +53,11 @@ function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, "utf8")) as T;
 }
 
+function readJsonIfExists<T>(filePath: string, fallback: T): T {
+  if (!fs.existsSync(filePath)) return fallback;
+  return readJson<T>(filePath);
+}
+
 export function compileDataset(options: CompileOptions): CompileResult {
   const { generatedDir, overridesDir, contentDir, lock, releaseVersion, sourceDateEpoch, outDir, validateOnly } =
     options;
@@ -84,6 +80,19 @@ export function compileDataset(options: CompileOptions): CompileResult {
   );
   const ascendancies = AscendancySchema.array().parse(readJson(path.join(generatedDir, "ascendancies.json")));
   const passiveTree = PassiveTreeSchema.parse(readJson(path.join(generatedDir, "passive_tree.json")));
+  const additionalTrees = PassiveTreeSchema.array().parse(
+    readJsonIfExists(path.join(generatedDir, "additional_trees.json"), [])
+  );
+  const worldAreas = WorldAreaSchema.array().parse(readJsonIfExists(path.join(generatedDir, "world_areas.json"), []));
+  const buffs = BuffSchema.array().parse(readJsonIfExists(path.join(generatedDir, "buffs.json"), []));
+  const keywords = KeywordSchema.array().parse(readJsonIfExists(path.join(generatedDir, "keywords.json"), []));
+  const flavourTexts = FlavourTextSchema.array().parse(
+    readJsonIfExists(path.join(generatedDir, "flavour_texts.json"), [])
+  );
+  const costTypes = CostTypeSchema.array().parse(readJsonIfExists(path.join(generatedDir, "cost_types.json"), []));
+  const monsterLevelStats = MonsterLevelStatSchema.array().parse(
+    readJsonIfExists(path.join(generatedDir, "monster_level_stats.json"), [])
+  );
 
   // 2. Apply overrides (with strict stale-override detection)
   const overrides = loadOverridesDir(overridesDir);
@@ -101,6 +110,11 @@ export function compileDataset(options: CompileOptions): CompileResult {
     character_class: characterClasses,
     ascendancy: ascendancies,
     passive_node: passiveTree.nodes,
+    world_area: worldAreas,
+    buff: buffs,
+    keyword: keywords,
+    flavour_text: flavourTexts,
+    cost_type: costTypes,
   };
 
   for (const { file: ov, sourcePath } of overrides) {
@@ -122,6 +136,13 @@ export function compileDataset(options: CompileOptions): CompileResult {
     node.derivedText = renderer.renderStats(
       node.stats.map((s) => ({ statId: s.statId, min: s.value, max: s.value }))
     );
+  }
+  for (const tree of additionalTrees) {
+    for (const node of tree.nodes) {
+      node.derivedText = renderer.renderStats(
+        node.stats.map((s) => ({ statId: s.statId, min: s.value, max: s.value }))
+      );
+    }
   }
 
   // 4. Load human-authored wiki articles & entity notes
@@ -252,14 +273,15 @@ export function compileDataset(options: CompileOptions): CompileResult {
     });
   }
   for (const x of uniqueItems) {
+    const modLines = [...(x.implicits ?? []), ...(x.explicits ?? [])];
     register({
       type: "unique_item",
       id: x.id,
       slug: x.slug,
       name: x.name,
-      summary: `Unique ${x.itemClass}`,
-      derivedText: "",
-      tags: [],
+      summary: x.baseItemName ? `Unique ${x.baseItemName} (${x.itemClass})` : `Unique ${x.itemClass}`,
+      derivedText: modLines.join("\n"),
+      tags: x.league ? [x.itemClass, x.league] : [x.itemClass],
       noteMd: noteMap.get(`unique_item:${x.id}`) ?? "",
       data: x as unknown as Record<string, unknown>,
     });
@@ -303,6 +325,86 @@ export function compileDataset(options: CompileOptions): CompileResult {
       data: x as unknown as Record<string, unknown>,
     });
   }
+  for (const tree of additionalTrees) {
+    for (const x of tree.nodes) {
+      register({
+        type: "passive_node",
+        id: x.id,
+        slug: `${tree.treeId.toLowerCase()}-${x.slug}`,
+        name: x.name || x.gameId || x.id,
+        summary: `${tree.treeId} ${x.nodeType} passive`,
+        derivedText: (x.derivedText ?? []).join("\n"),
+        tags: [tree.treeId, x.nodeType],
+        noteMd: noteMap.get(`passive_node:${x.id}`) ?? "",
+        data: x as unknown as Record<string, unknown>,
+      });
+    }
+  }
+  for (const x of worldAreas) {
+    register({
+      type: "world_area",
+      id: x.id,
+      slug: x.slug,
+      name: x.name,
+      summary: `Act ${x.act} · Area Level ${x.areaLevel}${x.isTown ? " (Town)" : ""}`,
+      derivedText: x.bosses.length > 0 ? `Bosses: ${x.bosses.join(", ")}` : "",
+      tags: [...x.tags, ...x.areaTypeTags],
+      noteMd: noteMap.get(`world_area:${x.id}`) ?? "",
+      data: x as unknown as Record<string, unknown>,
+    });
+  }
+  for (const x of buffs) {
+    register({
+      type: "buff",
+      id: x.id,
+      slug: x.slug,
+      name: x.name,
+      summary: x.category ? `${x.category}` : "Buff",
+      derivedText: x.description,
+      tags: x.category ? [x.category] : [],
+      noteMd: noteMap.get(`buff:${x.id}`) ?? "",
+      data: x as unknown as Record<string, unknown>,
+    });
+  }
+  for (const x of keywords) {
+    register({
+      type: "keyword",
+      id: x.id,
+      slug: x.slug,
+      name: x.term,
+      summary: "PoE 2 Keyword / Glossary",
+      derivedText: x.definition,
+      tags: ["keyword"],
+      noteMd: noteMap.get(`keyword:${x.id}`) ?? "",
+      data: x as unknown as Record<string, unknown>,
+    });
+  }
+  for (const x of flavourTexts) {
+    register({
+      type: "flavour_text",
+      id: x.id,
+      slug: x.slug,
+      name: x.id,
+      summary: "Flavour text",
+      derivedText: x.text,
+      tags: [],
+      noteMd: "",
+      data: x as unknown as Record<string, unknown>,
+    });
+  }
+  for (const x of costTypes) {
+    register({
+      type: "cost_type",
+      id: x.id,
+      slug: x.slug,
+      name: x.id,
+      summary: x.formatText,
+      derivedText: "",
+      tags: [],
+      noteMd: "",
+      data: x as unknown as Record<string, unknown>,
+    });
+  }
   for (const x of wikiArticles) {
     register({
       type: "wiki_article",
@@ -326,6 +428,18 @@ export function compileDataset(options: CompileOptions): CompileResult {
 
   // 6. Build cross-link graph and validate wiki-links
   const links: EntityLink[] = [];
+
+  for (const u of uniqueItems) {
+    if (u.baseItemId && byTypeAndId.has(`base_item:${u.baseItemId}`)) {
+      links.push({
+        sourceType: "unique_item",
+        sourceId: u.id,
+        targetType: "base_item",
+        targetId: u.baseItemId,
+        relation: "base_item",
+      });
+    }
+  }
 
   for (const g of skillGems) {
     if (byTypeAndId.has(`base_item:${g.baseItemId}`)) {
@@ -427,6 +541,13 @@ export function compileDataset(options: CompileOptions): CompileResult {
     characterClasses,
     ascendancies,
     passiveTree,
+    additionalTrees,
+    worldAreas,
+    buffs,
+    keywords,
+    flavourTexts,
+    costTypes,
+    monsterLevelStats,
     wikiArticles,
   });
   trackedFiles.push(sqliteEntry);
@@ -447,6 +568,13 @@ export function compileDataset(options: CompileOptions): CompileResult {
       character_classes: characterClasses,
       ascendancies,
       passive_tree: passiveTree,
+      additional_trees: additionalTrees,
+      world_areas: worldAreas,
+      buffs,
+      keywords,
+      flavour_texts: flavourTexts,
+      cost_types: costTypes,
+      monster_level_stats: monsterLevelStats,
       wiki_articles: wikiArticles,
     },
     entities,

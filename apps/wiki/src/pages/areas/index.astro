@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getWorldAreas } from "../../lib/data.js";
+
+const areas = [...getWorldAreas()]
+  .filter((a) => a.id !== "NULL")
+  .sort((a, b) => a.act - b.act || a.areaLevel - b.areaLevel || a.name.localeCompare(b.name));
+---
+
+<BaseLayout title="World Areas & Maps">
+  <h1>World Areas &amp; Maps ({areas.length.toLocaleString()})</h1>
+  <p class="muted">
+    Campaign zones, towns, boss arenas, and endgame maps imported from PoE 2 <code>world_areas.json</code>.
+  </p>
+
+  <div class="filter-bar">
+    <input
+      id="area-filter"
+      class="filter-input"
+      type="search"
+      placeholder="Filter areas by name, act, level, boss, or internal ID..."
+      aria-label="Filter world areas"
+    />
+  </div>
+
+  <table id="area-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Act</th>
+        <th>Level</th>
+        <th>Bosses</th>
+        <th>Internal ID</th>
+      </tr>
+    </thead>
+    <tbody>
+      {areas.map((a) => (
+        <tr data-search={`${a.name} act ${a.act} ${a.areaLevel} ${a.bosses.join(" ")} ${a.id}`.toLowerCase()}>
+          <td><strong>{a.name}</strong>{a.isTown && <span class="badge" style="margin-left:0.4rem;">Town</span>}</td>
+          <td>{a.act}</td>
+          <td>{a.areaLevel}</td>
+          <td style="font-size:0.85rem;">{a.bosses.join(", ") || "—"}</td>
+          <td class="entity-id">{a.id}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <script is:inline>
+    const input = document.getElementById("area-filter");
+    const rows = Array.from(document.querySelectorAll("#area-table tbody tr"));
+    input?.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      for (const r of rows) {
+        r.style.display = !q || (r.dataset.search || "").includes(q) ? "" : "none";
+      }
+    });
+  </script>
+</BaseLayout>

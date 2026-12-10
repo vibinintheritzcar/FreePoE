@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getKeywords, stripPoeMarkup } from "../../lib/data.js";
+
+const keywords = [...getKeywords()].sort((a, b) => a.term.localeCompare(b.term));
+---
+
+<BaseLayout title="PoE 2 Keywords & Glossary">
+  <h1>PoE 2 Keywords &amp; Glossary ({keywords.length.toLocaleString()})</h1>
+  <p class="muted">
+    In-game keyword definitions imported from PoE 2 <code>keywords.json</code>.
+  </p>
+
+  <div class="filter-bar">
+    <input
+      id="kw-filter"
+      class="filter-input"
+      type="search"
+      placeholder="Filter keywords by term or definition..."
+      aria-label="Filter keywords"
+    />
+  </div>
+
+  <div class="grid" id="kw-grid">
+    {keywords.map((k) => (
+      <div class="card" data-search={`${k.term} ${k.definition} ${k.id}`.toLowerCase()}>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;margin-bottom:0.35rem;">
+          <strong style="color:var(--accent-gold);">{k.term}</strong>
+          <span class="entity-id">{k.id}</span>
+        </div>
+        <p class="muted" style="margin:0;font-size:0.86rem;white-space:pre-line;">{stripPoeMarkup(k.definition)}</p>
+      </div>
+    ))}
+  </div>
+
+  <script is:inline>
+    const input = document.getElementById("kw-filter");
+    const cards = Array.from(document.querySelectorAll("#kw-grid .card"));
+    input?.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      for (const c of cards) {
+        c.style.display = !q || (c.dataset.search || "").includes(q) ? "" : "none";
+      }
+    });
+  </script>
+</BaseLayout>

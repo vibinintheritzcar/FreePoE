@@ -17,23 +17,47 @@ const { item } = Astro.props;
 
   <div class="entity-frame">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
-      <span class="badge badge-unique">{item.itemClass}</span>
+      <div>
+        <span class="badge badge-unique">{item.itemClass}</span>
+        {item.league && <span class="badge" style="margin-left:0.35rem;">{item.league}</span>}
+        {item.isAlternateArt && <span class="badge" style="margin-left:0.35rem;">Alternate Art</span>}
+      </div>
       <span class="entity-id">{item.id}</span>
     </div>
-    <h1 style="margin-top:0.5rem;color:var(--cat-unique);">{item.name}</h1>
-    <div class="muted" style="font-size:0.9rem;">
-      Inventory Size: <strong>{item.inventoryWidth} &times; {item.inventoryHeight}</strong>
-      {item.isAlternateArt && <span class="badge" style="margin-left:0.5rem;">Alternate Art</span>}
-    </div>
+    <h1 style="margin-top:0.5rem;margin-bottom:0.2rem;color:var(--cat-unique);">{item.name}</h1>
+    {item.baseItemName && (
+      <div class="muted" style="font-size:1rem;margin-bottom:0.75rem;">
+        <strong>{item.baseItemName}</strong>
+      </div>
+    )}
+
+    {item.implicits && item.implicits.length > 0 && (
+      <div style="border-top:1px solid var(--border-subtle);padding-top:0.65rem;margin-top:0.65rem;">
+        <div class="muted" style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.05em;">Implicits</div>
+        <ul class="stat-list" style="margin-top:0.25rem;">
+          {item.implicits.map((line) => <li>{line}</li>)}
+        </ul>
+      </div>
+    )}
+
+    {item.explicits && item.explicits.length > 0 && (
+      <div style="border-top:1px solid var(--border-subtle);padding-top:0.65rem;margin-top:0.65rem;">
+        <div class="muted" style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.05em;">Explicit Modifiers</div>
+        <ul class="stat-list" style="margin-top:0.25rem;">
+          {item.explicits.map((line) => <li>{line}</li>)}
+        </ul>
+      </div>
+    )}
   </div>
 
   <table>
     <tbody>
       <tr><th>Internal ID</th><td><code>{item.id}</code></td></tr>
-      <tr><th>URL Slug Alias</th><td><code>{item.slug}</code></td></tr>
+      <tr><th>Base Item</th><td>{item.baseItemName ?? "—"}{item.baseItemId ? <span> (<code style="font-size:0.78rem;">{item.baseItemId}</code>)</span> : ""}</td></tr>
       <tr><th>Item Class</th><td>{item.itemClass}</td></tr>
-      <tr><th>Base Version</th><td>{item.baseVersion ?? "—"}</td></tr>
-      <tr><th>Renamed Version</th><td>{item.renamedVersion ?? "—"}</td></tr>
+      <tr><th>Inventory Size</th><td>{item.inventoryWidth} &times; {item.inventoryHeight}</td></tr>
+      {item.source && <tr><th>Drop Source</th><td>{item.source}</td></tr>}
+      {item.variants && item.variants.length > 0 && <tr><th>Variants</th><td>{item.variants.join(" · ")}</td></tr>}
     </tbody>
   </table>
 </BaseLayout>

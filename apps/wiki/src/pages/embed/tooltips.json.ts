@@ -34,8 +34,11 @@ export const GET: APIRoute = () => {
       type: "unique",
       id: u.id,
       name: u.name,
-      subtitle: `Unique ${u.itemClass}`,
-      lines: [`Size: ${u.inventoryWidth}×${u.inventoryHeight}`],
+      subtitle: u.baseItemName ? `Unique ${u.baseItemName}` : `Unique ${u.itemClass}`,
+      lines:
+        u.explicits && u.explicits.length > 0
+          ? [...(u.implicits ?? []), ...u.explicits].slice(0, 6)
+          : [`Size: ${u.inventoryWidth}×${u.inventoryHeight}`],
       url: `/uniques/${u.slug}/`,
     };
   }
