@@ -66,7 +66,12 @@ function main(): void {
   }
 
   if (cmd === "build") {
-    const outDir = getArg(args, "--out") ?? path.join(repoRoot, "dist", "release");
+    const rawOut = getArg(args, "--out");
+    const outDir = rawOut
+      ? path.isAbsolute(rawOut)
+        ? rawOut
+        : path.resolve(repoRoot, rawOut)
+      : path.join(repoRoot, "dist", "release");
     const res = compileDataset({
       generatedDir,
       overridesDir,
