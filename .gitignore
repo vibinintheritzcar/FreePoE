@@ -1,6 +1,8 @@
 node_modules/
 dist/
+.astro/
 .cache/
+*.tsbuildinfo
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
