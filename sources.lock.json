@@ -4,7 +4,7 @@
   "upstream": {
     "provider": "repoe-fork/poe2",
     "repository": "https://github.com/repoe-fork/poe2",
-    "commit": "4eb0262760",
+    "commit": "4eb0262760c83dde068921479bfa689bb9d576cd",
     "patch": "0.5.5.10"
   }
 }

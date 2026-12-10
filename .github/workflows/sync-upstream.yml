@@ -33,7 +33,7 @@ jobs:
           CURRENT_SHA=$(node -e 'console.log(require("./sources.lock.json").upstream.commit)')
           CURRENT_PATCH=$(node -e 'console.log(require("./sources.lock.json").activePatch)')
           git clone --depth 1 "$UPSTREAM_REPO" /tmp/repoe2
-          NEW_SHA=$(git -C /tmp/repoe2 rev-parse --short=10 HEAD)
+          NEW_SHA=$(git -C /tmp/repoe2 rev-parse HEAD)
           NEW_PATCH=$(cat /tmp/repoe2/version.txt | tr -d '[:space:]')
           echo "current_patch=$CURRENT_PATCH" >> "$GITHUB_OUTPUT"
           echo "new_patch=$NEW_PATCH" >> "$GITHUB_OUTPUT"
